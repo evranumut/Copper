@@ -25,6 +25,7 @@ if (!(Test-Path $outputFile)) {
     Fail "Derleme ciktisi bulunamadi: $outputFile"
 }
 
+& "$PSScriptRoot\tests\Test-Petra.ps1"
 $outputSize = (Get-Item $outputFile).Length
 if ($outputSize -lt 100KB) {
     Fail "Derleme ciktisi beklenenden kucuk ($([math]::Round($outputSize / 1KB, 1)) KB). Yayin iptal edildi."
@@ -67,20 +68,20 @@ Write-Host "`n=========================================" -ForegroundColor Cyan
 Write-Host " 3. GitHub'a Yukleniyor (Git Push)...    " -ForegroundColor Cyan
 Write-Host "=========================================" -ForegroundColor Cyan
 
-git add .
+& "$PSScriptRoot\Stage-Release.ps1"
 if ($LASTEXITCODE -ne 0) {
     Fail "git add basarisiz oldu (exit code: $LASTEXITCODE)."
 }
 
-$pending = git status --porcelain
+$pending = git diff --cached --name-only
 if ($LASTEXITCODE -ne 0) {
-    Fail "git status basarisiz oldu (exit code: $LASTEXITCODE)."
+    Fail "git diff basarisiz oldu (exit code: $LASTEXITCODE)."
 }
 
 if ([string]::IsNullOrWhiteSpace($pending)) {
     Write-Host "[i] Commit edilecek degisiklik yok; mevcut commit'ler gonderilecek." -ForegroundColor Yellow
 } else {
-    git commit -m "Petra OmniTool v4.0 Post-Install & Script Engine + DNS + DISM + CS2 Ping Tweaks ($(Get-Date -Format 'yyyy-MM-dd HH:mm:ss'))"
+    git commit -m "PETRA $(Get-Date -Format yyyy-MM-dd)"
     if ($LASTEXITCODE -ne 0) {
         Fail "git commit basarisiz oldu (exit code: $LASTEXITCODE)."
     }
@@ -91,6 +92,6 @@ if ($LASTEXITCODE -ne 0) {
     Fail "git push basarisiz oldu (exit code: $LASTEXITCODE). Uzak depo guncellenmedi."
 }
 
-Write-Host "`n[OK] Islem tamamlandi! 'irm evrantool.evranumut.workers.dev | iex' komutu aninda guncellendi." -ForegroundColor Green
+Write-Host "[OK] GitHub guncellendi. Yeni SHA-256 icin npx wrangler deploy calistirin."
 Write-Host "[i] worker.js degistiyse Cloudflare Worker'i 'npx wrangler deploy' ile ayrica guncelleyin." -ForegroundColor DarkGray
 Read-Host "Kapatmak icin Enter'a basin"

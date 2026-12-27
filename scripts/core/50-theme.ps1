@@ -57,11 +57,11 @@ $script:Themes["DeepOcean"] = @'
 }
 '@ | ConvertFrom-Json
 
-# --- TEMA TERCIHI KALICILIGI (%LOCALAPPDATA%\PetraOmniTool\settings.json) ---
+# --- TEMA TERCIHI KALICILIGI (%LOCALAPPDATA%\PETRA\settings.json) ---
 function Get-PetraSettingsDir {
     $base = $env:LOCALAPPDATA
     if ([string]::IsNullOrWhiteSpace($base)) { $base = $env:TEMP }
-    return (Join-Path $base "PetraOmniTool")
+    return (Join-Path $base "PETRA")
 }
 
 function Get-PetraSettingsPath {
@@ -71,6 +71,9 @@ function Get-PetraSettingsPath {
 function Read-PetraSettings {
     try {
         $path = Get-PetraSettingsPath
+        if (-not (Test-Path -LiteralPath $path)) {
+            $path = Join-Path (Split-Path (Get-PetraSettingsDir) -Parent) "PetraOmniTool\settings.json"
+        }
         if (Test-Path -LiteralPath $path) {
             $raw = [System.IO.File]::ReadAllText($path, [System.Text.Encoding]::UTF8)
             if (-not [string]::IsNullOrWhiteSpace($raw)) { return ($raw | ConvertFrom-Json) }

@@ -1,5 +1,5 @@
 # =============================================================================
-# PETRA OMNITOOL - SIFIRDAN GITHUB KURULUM VE BAGLANTI ARACI
+# PETRA - SIFIRDAN GITHUB KURULUM VE BAGLANTI ARACI
 # =============================================================================
 $ErrorActionPreference = "Continue"
 Set-Location -Path $PSScriptRoot
@@ -12,7 +12,7 @@ function Fail([string]$message) {
 
 Clear-Host
 Write-Host "==========================================================" -ForegroundColor Cyan
-Write-Host "       PETRA OMNITOOL - SIFIRDAN GITHUB ENTEGRASYONU      " -ForegroundColor Cyan
+Write-Host "       PETRA - SIFIRDAN GITHUB ENTEGRASYONU      " -ForegroundColor Cyan
 Write-Host "==========================================================" -ForegroundColor Cyan
 
 # 1. Git yuklu mu kontrol et
@@ -95,10 +95,10 @@ if ([string]::IsNullOrWhiteSpace($gitName) -or [string]::IsNullOrWhiteSpace($git
 
 # 6. Dosyalari ekle ve commit yap
 Write-Host "[4/5] Dosyalar paketleniyor..." -ForegroundColor Cyan
-git add .
+& "$PSScriptRoot\Stage-Release.ps1"
 if ($LASTEXITCODE -ne 0) { Fail "git add basarisiz oldu." }
 
-git commit -m "Initial commit - Petra OmniTool v4.0"
+git commit -m "Initial commit - PETRA"
 if ($LASTEXITCODE -ne 0) { Fail "git commit basarisiz oldu." }
 
 # 7. GitHub'a Gonder
@@ -125,10 +125,5 @@ Write-Host "==========================================================" -Foregro
 Write-Host "`nDosyanizin dogrudan calisma linki (Raw URL):" -ForegroundColor White
 Write-Host $rawUrl -ForegroundColor Cyan
 
-Write-Host "`nSimdi yapilacak son adim:" -ForegroundColor Yellow
-Write-Host "1) tinyurl.com adresine girin." -ForegroundColor White
-Write-Host "2) 'Enter a long URL to make tiny' kismina yukaridaki Raw linkini yapistirin." -ForegroundColor White
-Write-Host "3) Kisa link olarak 'evrantool' belirleyin." -ForegroundColor White
-Write-Host "4) Artik 'irm tinyurl.com/evrantool | iex' komutunuz calisacaktir!" -ForegroundColor Green
-
+Write-Host "Worker icin depo adresini kontrol edin ve npx wrangler deploy calistirin."
 pause

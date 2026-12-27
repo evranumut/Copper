@@ -17,10 +17,16 @@ $script:CategoryButtons   = @{}
 $script:ActiveCategory    = "ALL"
 $script:ActiveTab         = "Apps"
 $script:ActiveAppPresetIds = @()
+# Profil (preset) tarafindan secilenler ile kullanicinin elle sectigi ogeleri
+# ayirt eder. Profil degisiminde onceki profil secimleri kalkarken manuel
+# secimler korunur.
+$script:ManualAppSelections   = @{}
+$script:ManualTweakSelections = @{}
+$script:SuppressManualTracking = $false
 
 $script:TotalAppCount = 0
 foreach ($c in $script:AppCategories) {
-    $script:TotalAppCount += $c.Apps.Count
+    $script:TotalAppCount += @($c.Apps).Count
 }
 
 function Update-InstalledStripSelectionVisuals {
@@ -37,7 +43,7 @@ function Update-InstalledStripSelectionVisuals {
 }
 
 function Update-AllSelectionCounts {
-    $appCount = ($script:SelectedApps.Values | Where-Object { $_ -eq $true }).Count
+    $appCount = @($script:SelectedApps.Values | Where-Object { $_ -eq $true }).Count
     $script:TxtSelectedCount.Text = Decode-U "$appCount uygulama secildi"
 
     if ($script:CategoryButtons.ContainsKey("ALL")) {
@@ -71,7 +77,7 @@ function Update-AllSelectionCounts {
     foreach ($cat in $script:AppCategories) {
         $catName = $cat.Category
         if ($script:CategoryButtons.ContainsKey($catName)) {
-            $catTotal = $cat.Apps.Count
+            $catTotal = @($cat.Apps).Count
             $catSel = 0
             foreach ($a in $cat.Apps) {
                 if ($script:SelectedApps[$a.Id] -eq $true) { $catSel++ }
@@ -86,9 +92,9 @@ function Update-AllSelectionCounts {
 
     Update-InstalledStripSelectionVisuals
 
-    $tweakCount = ($script:TweakCheckboxes.Values | Where-Object { $_.IsChecked -eq $true }).Count
-    $featCount  = ($script:FeatureCheckboxes.Values | Where-Object { $_.IsChecked -eq $true }).Count
-    $bloatCount = ($script:BloatCheckboxes.Values | Where-Object { $_.IsChecked -eq $true }).Count
+    $tweakCount = @($script:TweakCheckboxes.Values | Where-Object { $_.IsChecked -eq $true }).Count
+    $featCount  = @($script:FeatureCheckboxes.Values | Where-Object { $_.IsChecked -eq $true }).Count
+    $bloatCount = @($script:BloatCheckboxes.Values | Where-Object { $_.IsChecked -eq $true }).Count
 
     $script:BtnNavApps.Content = if ($appCount -gt 0) {
         Decode-U "\uD83D\uDCE6 Uygulama Kurulumu ($appCount/$($script:TotalAppCount))"

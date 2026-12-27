@@ -1,4 +1,4 @@
-# Petra OmniTool - modul yukleme sirasi (compile.ps1 ve scripts/main.ps1 kullanir)
+# PETRA - modul yukleme sirasi (compile.ps1 ve scripts/main.ps1 kullanir)
 @{
     Order = @(
         'core/00-preamble.ps1'

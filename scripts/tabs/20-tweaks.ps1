@@ -61,12 +61,16 @@ function Render-Tweaks {
             $cb.FontSize = 12.5
             $cb.Add_Checked({
                 param($s, $e)
-                Update-SelectionCardVisual $script:TweakCards[[string]$s.Tag.Id] $true
+                $tweakId = [string]$s.Tag.Id
+                if (-not $script:SuppressManualTracking) { $script:ManualTweakSelections[$tweakId] = $true }
+                Update-SelectionCardVisual $script:TweakCards[$tweakId] $true
                 Update-AllSelectionCounts
             })
             $cb.Add_Unchecked({
                 param($s, $e)
-                Update-SelectionCardVisual $script:TweakCards[[string]$s.Tag.Id] $false
+                $tweakId = [string]$s.Tag.Id
+                if (-not $script:SuppressManualTracking) { [void]$script:ManualTweakSelections.Remove($tweakId) }
+                Update-SelectionCardVisual $script:TweakCards[$tweakId] $false
                 Update-AllSelectionCounts
             })
 
@@ -100,11 +104,17 @@ function Render-Tweaks {
 
 $script:BtnSelectRecTweaks.Add_Click({
     $added = 0
-    foreach ($cb in $script:TweakCheckboxes.Values) {
-        if ($cb.Tag.Recommended -eq $true -and $cb.IsChecked -ne $true) {
-            $cb.IsChecked = $true
-            $added++
+    $script:SuppressManualTracking = $true
+    try {
+        foreach ($cb in $script:TweakCheckboxes.Values) {
+            if ($cb.Tag.Recommended -eq $true -and $cb.IsChecked -ne $true) {
+                $cb.IsChecked = $true
+                $script:ManualTweakSelections[[string]$cb.Tag.Id] = $true
+                $added++
+            }
         }
+    } finally {
+        $script:SuppressManualTracking = $false
     }
     Update-AllSelectionCounts
     if ($added -gt 0) {
@@ -117,28 +127,46 @@ $script:BtnSelectRecTweaks.Add_Click({
 function Select-TweakPreset([string]$presetName) {
     $removed = 0
     $added = 0
-    foreach ($cb in $script:TweakCheckboxes.Values) {
-        $presets = @($cb.Tag.Preset | Where-Object { -not [string]::IsNullOrWhiteSpace([string]$_) })
-        if ($presets.Count -eq 0) { continue }   # Profil disi (manuel) tweak korunur
-        $belongs = ($presets -contains $presetName)
-        if (-not $belongs) {
-            # Onceki profilin ekledigi secimleri kaldir; boylece profiller
-            # arasinda gecerken Temizle'ye basmak gerekmez.
-            if ($cb.IsChecked -eq $true) { $cb.IsChecked = $false; $removed++ }
-        } elseif ($cb.IsChecked -ne $true) {
-            $cb.IsChecked = $true
-            $added++
+    $kept = 0
+    $script:SuppressManualTracking = $true
+    try {
+        foreach ($cb in $script:TweakCheckboxes.Values) {
+            $tweakId = [string]$cb.Tag.Id
+            $presets = @($cb.Tag.Preset | Where-Object { -not [string]::IsNullOrWhiteSpace([string]$_) })
+            if ($presets.Count -eq 0) { continue }   # Profil disi (manuel) tweak korunur
+            $belongs = ($presets -contains $presetName)
+            if (-not $belongs) {
+                # Kullanicinin elle sectigi tweak'i koru; yalnizca onceki
+                # profilin otomatik secimlerini kaldir.
+                if ($script:ManualTweakSelections[$tweakId] -eq $true) {
+                    if ($cb.IsChecked -eq $true) { $kept++ }
+                    continue
+                }
+                if ($cb.IsChecked -eq $true) { $cb.IsChecked = $false; $removed++ }
+            } elseif ($cb.IsChecked -ne $true) {
+                $cb.IsChecked = $true
+                $added++
+            }
         }
+    } finally {
+        $script:SuppressManualTracking = $false
     }
     Update-AllSelectionCounts
-    Write-UiLog (Decode-U "[+] WinUtil '$presetName' profil secimi uygulandi (+$added eklendi, -$removed cikarildi).")
+    $keptNote = if ($kept -gt 0) { ", $kept manuel secim korundu" } else { "" }
+    Write-UiLog (Decode-U "[+] WinUtil '$presetName' profil secimi uygulandi (+$added eklendi, -$removed cikarildi$keptNote).")
 }
 
 $script:BtnTweakPresetStandard.Add_Click({ Select-TweakPreset "Standard" })
 $script:BtnTweakPresetMinimal.Add_Click({ Select-TweakPreset "Minimal" })
 $script:BtnTweakPresetAdvanced.Add_Click({ Select-TweakPreset "Advanced" })
 $script:BtnClearTweaks.Add_Click({
-    foreach ($cb in $script:TweakCheckboxes.Values) { $cb.IsChecked = $false }
+    $script:SuppressManualTracking = $true
+    try {
+        foreach ($cb in $script:TweakCheckboxes.Values) { $cb.IsChecked = $false }
+    } finally {
+        $script:SuppressManualTracking = $false
+    }
+    $script:ManualTweakSelections.Clear()
     Update-AllSelectionCounts
 })
 
@@ -146,7 +174,7 @@ function Confirm-Action([string]$message) {
     $result = [System.Windows.MessageBox]::Show(
         $script:window,
         $message,
-        "Petra OmniTool - Onay",
+        "PETRA - Onay",
         [System.Windows.MessageBoxButton]::YesNo,
         [System.Windows.MessageBoxImage]::Warning
     )
@@ -192,7 +220,7 @@ function Invoke-SelectedTweaks([bool]$UndoMode) {
                         Enable-ComputerRestore -Drive "$env:SystemDrive\" -ErrorAction SilentlyContinue
                         Set-RegSafe "HKLM:\SOFTWARE\Microsoft\Windows NT\CurrentVersion\SystemRestore" "SystemRestorePointCreationFrequency" "DWord" 0
                         try {
-                            Checkpoint-Computer -Description "PetraOmniTool_RestorePoint" -RestorePointType "MODIFY_SETTINGS" -ErrorAction Stop
+                            Checkpoint-Computer -Description "PETRA_RestorePoint" -RestorePointType "MODIFY_SETTINGS" -ErrorAction Stop
                             Log-Bg "[OK] Geri yukleme noktasi olusturuldu."
                         } catch {
                             Log-Bg ("[!] Geri yukleme noktasi olusturulamadi: " + $_.Exception.Message)

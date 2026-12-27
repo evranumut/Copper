@@ -157,7 +157,7 @@ $script:BtnDisableFeatures.Add_Click({
         Write-UiLog (Decode-U "[!] Devre disi birakilacak en az 1 Windows ozelligi secin.")
         return
     }
-    $msg = "$($sel.Count) Windows ozelligi devre disi birakilacak. Bu islem bazi uygulamalari/ozellikleri kullanilamaz hale getirebilir ve yeniden baslatma gerektirebilir.`n`nDevam etmek istiyor musunuz?"
+    $msg = "$($sel.Count) Windows ozelligi devre disi birakilacak. Ek bagimliliklar korunacak. Bu islem bazi uygulamalari/ozellikleri kullanilamaz hale getirebilir ve yeniden baslatma gerektirebilir.`n`nDevam etmek istiyor musunuz?"
     if (-not (Confirm-Action $msg)) { return }
     Start-BackgroundTask "Windows Ozellikleri kapatiliyor..." @{ Items = $sel } {
         param($p)
@@ -167,6 +167,7 @@ $script:BtnDisableFeatures.Add_Click({
             Log-Bg ("[-] DISM Devre Disi Birakiliyor: " + $f.Feature)
             try {
                 Disable-WindowsOptionalFeature -Online -FeatureName $f.Feature -NoRestart -ErrorAction Stop | Out-Null
+                # Shared dependencies may still be used by other applications.
                 $okCount++
                 Log-Bg ("[OK] Devre disi birakildi: " + $f.Feature)
             } catch {

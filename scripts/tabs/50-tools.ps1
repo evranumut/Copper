@@ -4,7 +4,7 @@ $script:BtnRestorePoint.Add_Click({
         Enable-ComputerRestore -Drive "$env:SystemDrive\" -ErrorAction SilentlyContinue
         Set-RegSafe "HKLM:\SOFTWARE\Microsoft\Windows NT\CurrentVersion\SystemRestore" "SystemRestorePointCreationFrequency" "DWord" 0
         try {
-            Checkpoint-Computer -Description "PetraOmniTool_ManualRestore" -RestorePointType "MODIFY_SETTINGS" -ErrorAction Stop
+            Checkpoint-Computer -Description "PETRA_ManualRestore" -RestorePointType "MODIFY_SETTINGS" -ErrorAction Stop
             Log-Bg "[OK] Sistem Geri Yukleme Noktasi olusturuldu."
         } catch {
             Log-Bg ("[!] Geri yukleme noktasi olusturulamadi: " + $_.Exception.Message)
@@ -14,11 +14,11 @@ $script:BtnRestorePoint.Add_Click({
 })
 
 $script:BtnRunMAS.Add_Click({
-    Write-UiLog (Decode-U "[*] Petra Lisans ve Sistem Yonetim Araci baslatiliyor...")
+    Write-UiLog (Decode-U "[*] PETRA Lisans ve Sistem Yonetim Araci baslatiliyor...")
     try {
         $uetCmdPath = Join-Path $env:TEMP "UET_Tool.cmd"
-        $rawCmd = if ($sync.MasScript -and $sync.MasScript.Length -gt 100) {
-            Decode-U $sync.MasScript
+        $rawCmd = if ($sync.AioScript -and $sync.AioScript.Length -gt 100) {
+            Decode-U $sync.AioScript
         } else {
             ""
         }
@@ -29,9 +29,9 @@ $script:BtnRunMAS.Add_Click({
         $normalizedCmd = ($rawCmd -replace "\r?\n", "`r`n").Trim() + "`r`n"
         [System.IO.File]::WriteAllText($uetCmdPath, $normalizedCmd, [System.Text.Encoding]::ASCII)
         Start-Process -FilePath "cmd.exe" -ArgumentList "/c `"`"$uetCmdPath`"`"" -WorkingDirectory $env:TEMP
-        Write-UiLog (Decode-U "[OK] Petra lisans araci yeni konsol penceresinde baslatildi.")
+        Write-UiLog (Decode-U "[OK] PETRA lisans araci yeni konsol penceresinde baslatildi.")
     } catch {
-        Write-UiLog ("[HATA] Petra lisans araci baslatilamadi: " + $_.Exception.Message)
+        Write-UiLog ("[HATA] PETRA lisans araci baslatilamadi: " + $_.Exception.Message)
     }
 })
 
@@ -56,8 +56,15 @@ $script:BtnRunOOSU.Add_Click({
         try {
             Invoke-WebRequest -Uri "https://dl5.oo-software.com/files/ooshutup10/OOSU10.exe" -OutFile $ooPath -UseBasicParsing -ErrorAction Stop
             if (!(Test-Path $ooPath) -or (Get-Item $ooPath).Length -lt 100KB) { throw "Indirilen dosya dogrulanamadi." }
+            $sig = Get-AuthenticodeSignature -LiteralPath $ooPath -ErrorAction Stop
+            if ($sig.Status -ne [System.Management.Automation.SignatureStatus]::Valid) {
+                throw "Dijital imza gecersiz ($($sig.Status)). Indirme engellendi."
+            }
+            if (-not $sig.SignerCertificate -or $sig.SignerCertificate.Subject -notmatch 'O&O') {
+                throw "Beklenmeyen imza sahibi: $($sig.SignerCertificate.Subject). Indirme engellendi."
+            }
             Start-Process $ooPath
-            Log-Bg "[OK] O&O ShutUp10++ acildi."
+            Log-Bg "[OK] O&O ShutUp10++ acildi (imza dogrulandi)."
         } catch {
             Log-Bg ("[!] O&O ShutUp10++ baslatilamadi: " + $_.Exception.Message)
         }
@@ -152,8 +159,15 @@ $script:BtnRunAutologon.Add_Click({
         try {
             Invoke-WebRequest -Uri "https://live.sysinternals.com/Autologon64.exe" -OutFile $alPath -UseBasicParsing -ErrorAction Stop
             if (!(Test-Path $alPath) -or (Get-Item $alPath).Length -lt 50KB) { throw "Indirilen dosya dogrulanamadi." }
+            $sig = Get-AuthenticodeSignature -LiteralPath $alPath -ErrorAction Stop
+            if ($sig.Status -ne [System.Management.Automation.SignatureStatus]::Valid) {
+                throw "Dijital imza gecersiz ($($sig.Status)). Indirme engellendi."
+            }
+            if (-not $sig.SignerCertificate -or $sig.SignerCertificate.Subject -notmatch 'Microsoft') {
+                throw "Beklenmeyen imza sahibi: $($sig.SignerCertificate.Subject). Indirme engellendi."
+            }
             Start-Process $alPath
-            Log-Bg "[OK] Sysinternals Autologon baslatildi."
+            Log-Bg "[OK] Sysinternals Autologon baslatildi (imza dogrulandi)."
         } catch {
             Log-Bg ("[!] Sysinternals Autologon baslatilamadi: " + $_.Exception.Message)
         }

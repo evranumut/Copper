@@ -1,3 +1,4 @@
+import release from "./release.json" with { type: "json" };
 export default {
   async fetch(request) {
     const githubRawUrl = `https://raw.githubusercontent.com/evranumut/UmutEvranTool/main/UmutEvranTools.ps1?t=${Date.now()}`;
@@ -16,25 +17,20 @@ export default {
         signal: controller.signal
       });
 
-      if (!response.ok) {
-        return new Response(
-          `Write-Host "[HATA] Guncelleme sunucusundan betik alinamadi (HTTP ${response.status})." -ForegroundColor Red\n` +
-          `Write-Host "Lutfen daha sonra tekrar deneyin: irm evrantool.evranumut.workers.dev | iex" -ForegroundColor Yellow\n`,
-          { status: 502, headers: commonHeaders }
-        );
-      }
+      if (!response.ok) return new Response("PETRA download failed", { status: 502, headers: commonHeaders });
 
-      const body = await response.text();
+      const body = await response.arrayBuffer();
+      const digest = await crypto.subtle.digest("SHA-256", body);
+      const hash = Array.from(new Uint8Array(digest), b => b.toString(16).padStart(2, "0")).join("");
+      if (hash !== release.sha256.toLowerCase()) {
+        return new Response("PETRA SHA-256 mismatch", { status: 502, headers: commonHeaders });
+      }
       return new Response(body, { status: 200, headers: commonHeaders });
     } catch (error) {
       const reason = error && error.name === "AbortError"
         ? "Istek zaman asimina ugradi."
         : "Sunucuya baglanilamadi.";
-      return new Response(
-        `Write-Host "[HATA] ${reason}" -ForegroundColor Red\n` +
-        `Write-Host "Lutfen internet baglantinizi kontrol edip tekrar deneyin." -ForegroundColor Yellow\n`,
-        { status: 504, headers: commonHeaders }
-      );
+      return new Response(reason, { status: 504, headers: commonHeaders });
     } finally {
       clearTimeout(timeoutId);
     }

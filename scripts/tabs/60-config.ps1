@@ -28,11 +28,15 @@ function Import-PetraConfigFile([string]$path) {
         }
         foreach ($id in $validAppIds.Keys) {
             $script:SelectedApps[$id] = $true
+            $script:ManualAppSelections[$id] = $true
             if ($script:AllAppCheckboxes.ContainsKey($id)) { $script:AllAppCheckboxes[$id].IsChecked = $true }
         }
         foreach ($t in @($imp.Tweaks)) {
             $tKey = Get-OrdinalIgnoreCaseKey $script:TweakCheckboxes ([string]$t)
-            if ($tKey) { $script:TweakCheckboxes[$tKey].IsChecked = $true }
+            if ($tKey) {
+                $script:TweakCheckboxes[$tKey].IsChecked = $true
+                $script:ManualTweakSelections[$tKey] = $true
+            }
         }
         foreach ($f in @($imp.Features)) {
             $fKey = Get-OrdinalIgnoreCaseKey $script:FeatureCheckboxes ([string]$f)
@@ -60,7 +64,7 @@ function Import-PetraConfigFile([string]$path) {
 $script:BtnExportConfig.Add_Click({
     $dlg = New-Object Microsoft.Win32.SaveFileDialog
     $dlg.Filter = "JSON Config (*.json)|*.json"
-    $dlg.FileName = "PetraOmniTool_Config.json"
+    $dlg.FileName = "PETRA_Config.json"
     if ($dlg.ShowDialog() -eq $true) {
         try {
             [void](Export-PetraConfigToPath $dlg.FileName)
@@ -83,28 +87,39 @@ $script:BtnExportSysReport.Add_Click({
     $dlg.Filter = "Metin Dosyasi (*.txt)|*.txt"
     $dlg.FileName = "Sistem_Raporu.txt"
     if ($dlg.ShowDialog() -eq $true) {
-        $os  = Get-CimInstance Win32_OperatingSystem
-        $cpu = Get-CimInstance Win32_Processor | Select-Object -First 1
-        $gpu = Get-CimInstance Win32_VideoController | Select-Object -ExpandProperty Name
-        $rep = @(
-            "=== PETRA OMNITOOL v4.0 SISTEM RAPORU ===",
-            "Tarih: $(Get-Date)",
-            "Isletim Sistemi: $($os.Caption) ($($os.Version))",
-            "Islemci: $($cpu.Name)",
-            "Ekran Karti: $($gpu -join ', ')",
-            "Toplam RAM: $([math]::Round($os.TotalVisibleMemorySize / 1MB, 2)) GB"
-        ) -join "`r`n"
-        Set-Content -Path $dlg.FileName -Value $rep -Encoding UTF8
-        Write-UiLog ("[OK] Sistem raporu kaydedildi: " + $dlg.FileName)
+        try {
+            $os  = Get-CimInstance Win32_OperatingSystem -ErrorAction Stop
+            $cpu = Get-CimInstance Win32_Processor -ErrorAction Stop | Select-Object -First 1
+            $gpu = Get-CimInstance Win32_VideoController -ErrorAction SilentlyContinue | Select-Object -ExpandProperty Name
+            $rep = @(
+                "=== PETRA SISTEM RAPORU ===",
+                "Tarih: $(Get-Date)",
+                "Isletim Sistemi: $($os.Caption) ($($os.Version))",
+                "Islemci: $($cpu.Name)",
+                "Ekran Karti: $($gpu -join ', ')",
+                "Toplam RAM: $([math]::Round($os.TotalVisibleMemorySize / 1MB, 2)) GB"
+            ) -join "`r`n"
+            Set-Content -Path $dlg.FileName -Value $rep -Encoding UTF8
+            Write-UiLog ("[OK] Sistem raporu kaydedildi: " + $dlg.FileName)
+        } catch {
+            Write-UiLog ("[!] Sistem raporu olusturulamadi: " + $_.Exception.Message)
+        }
     }
 })
+
+if ($script:PetraHash -match '^[0-9A-F]{64}$') {
+    $script:TxtRemoteCmd.Text = '$b=(New-Object Net.WebClient).DownloadData("https://evrantool.evranumut.workers.dev"); if([BitConverter]::ToString([Security.Cryptography.SHA256]::Create().ComputeHash($b)).Replace("-","") -ne "HASH"){throw "PETRA SHA-256 hatasi"}; & ([scriptblock]::Create([Text.Encoding]::UTF8.GetString($b)))'.Replace('HASH',$script:PetraHash)
+} else {
+    $script:TxtRemoteCmd.Text = 'Yayin komutu icin derlenmis PETRA surumunu acin.'
+    $script:BtnCopyCmd.IsEnabled = $false
+}
 
 $script:BtnCopyCmd.Add_Click({
     try {
         if ($script:TxtRemoteCmd -and -not [string]::IsNullOrWhiteSpace($script:TxtRemoteCmd.Text)) {
             [System.Windows.Clipboard]::SetText($script:TxtRemoteCmd.Text)
         } else {
-            [System.Windows.Clipboard]::SetText("irm evrantool.evranumut.workers.dev | iex")
+            return
         }
         Write-UiLog (Decode-U "[OK] Uzaktan calistirma komutu panoya kopyalandi.")
     } catch {
@@ -130,7 +145,7 @@ function Save-PetraLogToFile([string]$path) {
 $script:BtnSaveLog.Add_Click({
     $dlg = New-Object Microsoft.Win32.SaveFileDialog
     $dlg.Filter = "Metin Dosyasi (*.txt)|*.txt|Tum Dosyalar (*.*)|*.*"
-    $dlg.FileName = "Petra_Log_" + (Get-Date -Format "yyyyMMdd_HHmmss") + ".txt"
+    $dlg.FileName = "PETRA_Log_" + (Get-Date -Format "yyyyMMdd_HHmmss") + ".txt"
     if ($dlg.ShowDialog() -eq $true) {
         if (Save-PetraLogToFile $dlg.FileName) {
             Write-UiLog ("[OK] Konsol kaydedildi: " + $dlg.FileName)

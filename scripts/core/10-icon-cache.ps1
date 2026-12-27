@@ -50,67 +50,113 @@ function Start-IconPreloader {
     }
     if ($urls.Count -eq 0) { $sync.IconDownloadsReady = $true; return }
 
+    # Onbellek bosken ilk acilisin dakikalarca bos gorunmemesi icin indirmeler
+    # paralel yapilir ve tamamlanan her ikon arayuze aninda yansitilir.
+    # (Timer tarafi $sync.IconDownloadLog.Count uzerinden ilerlemeyi izler.)
+    $sync.IconDownloadLog = [System.Collections.ArrayList]::Synchronized((New-Object System.Collections.ArrayList))
     try {
-        $rs = [runspacefactory]::CreateRunspace()
-        $rs.ApartmentState = "MTA"
-        $rs.ThreadOptions = "ReuseThread"
-        $rs.Open()
-    } catch {
-        # Ikon onbellegi acilamazsa uygulama yer tutucu harflerle calismaya devam eder.
-        $sync.IconDownloadsReady = $true
-        return
-    }
-    $rs.SessionStateProxy.SetVariable("sync", $sync)
-    $rs.SessionStateProxy.SetVariable("IconUrls", $urls.ToArray())
-    $rs.SessionStateProxy.SetVariable("IconDir", $script:IconCacheDir)
+        [Net.ServicePointManager]::SecurityProtocol = [Net.SecurityProtocolType]::Tls12
+        # Varsayilan 2 baglanti siniri paralel indirmeyi kisitlar.
+        [Net.ServicePointManager]::DefaultConnectionLimit = 12
+    } catch {}
 
-    $ps = [powershell]::Create()
-    $ps.Runspace = $rs
-    [void]$ps.AddScript({
+    $urlArray = $urls.ToArray()
+    $sync.IconDownloadTotal = $urlArray.Count
+    $workerCount = [Math]::Min(8, [Math]::Max(1, $urlArray.Count))
+    $sync.IconCountdown = New-Object System.Threading.CountdownEvent($workerCount)
+
+    $downloadBlock = {
+        $wc = $null
+        try {
+            $wc = New-Object System.Net.WebClient
+            $wc.Headers.Add("User-Agent", "Mozilla/5.0 (Windows NT 10.0; Win64; x64)")
+        } catch { $wc = $null }
+
         foreach ($u in $IconUrls) {
             try {
                 $hash = [System.BitConverter]::ToString([System.Security.Cryptography.MD5]::Create().ComputeHash([System.Text.Encoding]::UTF8.GetBytes($u))).Replace("-", "")
                 $file = Join-Path $IconDir "$hash.png"
                 if ((Test-Path $file) -and ((Get-Item $file).Length -gt 0)) { continue }
-                $wc = New-Object System.Net.WebClient
-                try {
-                    $wc.Headers.Add("User-Agent", "Mozilla/5.0")
-                    $bytes = $wc.DownloadData($u)
-                    if ($bytes -and $bytes.Length -gt 100) {
-                        [System.IO.File]::WriteAllBytes($file, $bytes)
+
+                if ($null -eq $wc) {
+                    $wc = New-Object System.Net.WebClient
+                    $wc.Headers.Add("User-Agent", "Mozilla/5.0 (Windows NT 10.0; Win64; x64)")
+                }
+                $bytes = $wc.DownloadData($u)
+                if ($bytes -and $bytes.Length -gt 100) {
+                    # Once gecici dosyaya yaz, sonra tek adimda tasi: UI thread'i
+                    # yarim yazilmis bir PNG'yi okuyup kalici olarak basarisiz
+                    # saymasin.
+                    $tmpFile = "$file.$PID.$([System.Threading.Thread]::CurrentThread.ManagedThreadId).tmp"
+                    try {
+                        [System.IO.File]::WriteAllBytes($tmpFile, $bytes)
+                        [System.IO.File]::Move($tmpFile, $file)
                         $sync.IconFailures.Remove($u)
-                    } else {
-                        $sync.IconFailures[$u] = $true
+                    } catch {
+                        try { if (Test-Path $tmpFile) { Remove-Item $tmpFile -Force -ErrorAction SilentlyContinue } } catch {}
+                        if (Test-Path $file) { $sync.IconFailures.Remove($u) } else { $sync.IconFailures[$u] = $true }
                     }
-                } finally {
-                    $wc.Dispose()
+                } else {
+                    $sync.IconFailures[$u] = $true
                 }
             } catch {
                 $sync.IconFailures[$u] = $true
+            } finally {
+                # Bu URL denendi; UI timer'i bu sayac artisini gorup
+                # yeni inen ikonlari beklemeden ekrana tasir.
+                try { [void]$sync.IconDownloadLog.Add($u) } catch {}
             }
         }
-        # UI thread'ini Dispatcher.Invoke ile bloklamadan sadece bayrak set edilir.
-        # Ana runspace'teki DispatcherTimer bayragi gorup ikonlari parca parca gunceller.
-        $sync.IconDownloadsReady = $true
-    })
-    try {
-        $null = $ps.BeginInvoke()
-    } catch {
-        $sync.IconDownloadsReady = $true
-        try { $rs.Close(); $rs.Dispose() } catch {}
-        try { $ps.Dispose() } catch {}
-        return
+
+        if ($null -ne $wc) {
+            try { $wc.Dispose() } catch {}
+        }
+        try {
+            [void]$sync.IconCountdown.Signal()
+            if ($sync.IconCountdown.IsSet) { $sync.IconDownloadsReady = $true }
+        } catch {}
     }
-    $null = Register-ObjectEvent -InputObject $ps -EventName InvocationStateChanged -Action {
-        if ($EventArgs.InvocationStateInfo.State -in @('Completed', 'Failed', 'Stopped')) {
-            try {
-                if ($Sender.Runspace) {
-                    $Sender.Runspace.Close()
-                    $Sender.Runspace.Dispose()
-                }
-                $Sender.Dispose()
-            } catch {}
-            Unregister-Event -SubscriptionId $EventSubscriber.SubscriptionId -ErrorAction SilentlyContinue
+
+    for ($w = 0; $w -lt $workerCount; $w++) {
+        $slice = New-Object System.Collections.Generic.List[string]
+        for ($i = $w; $i -lt $urlArray.Count; $i += $workerCount) {
+            $slice.Add($urlArray[$i])
+        }
+
+        $rs = $null
+        $ps = $null
+        try {
+            $rs = [runspacefactory]::CreateRunspace()
+            $rs.ApartmentState = "MTA"
+            $rs.ThreadOptions = "ReuseThread"
+            $rs.Open()
+            $rs.SessionStateProxy.SetVariable("sync", $sync)
+            $rs.SessionStateProxy.SetVariable("IconUrls", $slice.ToArray())
+            $rs.SessionStateProxy.SetVariable("IconDir", $script:IconCacheDir)
+
+            $ps = [powershell]::Create()
+            $ps.Runspace = $rs
+            [void]$ps.AddScript($downloadBlock)
+            $null = $ps.BeginInvoke()
+        } catch {
+            # Bir isci acilamazsa kalanlar devam eder; sayac yine de tamamlanmali.
+            try { [void]$sync.IconCountdown.Signal() } catch {}
+            try { if ($rs) { $rs.Close(); $rs.Dispose() } } catch {}
+            try { if ($ps) { $ps.Dispose() } } catch {}
+            continue
+        }
+
+        $null = Register-ObjectEvent -InputObject $ps -EventName InvocationStateChanged -Action {
+            if ($EventArgs.InvocationStateInfo.State -in @('Completed', 'Failed', 'Stopped')) {
+                try {
+                    if ($Sender.Runspace) {
+                        $Sender.Runspace.Close()
+                        $Sender.Runspace.Dispose()
+                    }
+                    $Sender.Dispose()
+                } catch {}
+                Unregister-Event -SubscriptionId $EventSubscriber.SubscriptionId -ErrorAction SilentlyContinue
+            }
         }
     }
 }

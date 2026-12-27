@@ -58,13 +58,43 @@ function ConvertTo-AsciiXaml([string]$text) {
     return $sb.ToString()
 }
 
-Write-Host "[+] Petra OmniTool v4.0 (Post-Install & Script Engine + AIO Lisans Motoru) derleniyor..." -ForegroundColor Cyan
+function Assert-HereStringSafe([string]$text, [string]$label) {
+    if ([string]::IsNullOrEmpty($text)) { return }
+    $ln = 0
+    foreach ($line in ($text -split "\r?\n")) {
+        $ln++
+        # Gomulen metin @' ... '@ blogunun icinde duruyor; satir basindaki '@
+        # blogu erken kapatip sozdizimi hatasina yol acar.
+        if ($line -match "^'@\s*$") {
+            throw "Gomulen icerik here-string blogunu erken kapatiyor: $label satir $ln"
+        }
+    }
+}
+
+function Assert-ValidJson([string]$text, [string]$label) {
+    if ([string]::IsNullOrWhiteSpace($text)) { throw "$label bos." }
+    try {
+        $null = $text | ConvertFrom-Json -ErrorAction Stop
+    } catch {
+        throw "$label gecersiz JSON: $($_.Exception.Message)"
+    }
+}
+
+function Assert-PureAscii([string]$text, [string]$label) {
+    if ([string]::IsNullOrEmpty($text)) { return }
+    $m = [regex]::Match($text, '[^\x00-\x7F]')
+    if ($m.Success) {
+        $code = [int][char]$m.Value
+        throw ("$label ASCII disi karakter iceriyor (konum {0}, U+{1:X4})." -f $m.Index, $code)
+    }
+}
+
+Write-Host "[+] PETRA (Post-Install & Script Engine + AIO Lisans Motoru) derleniyor..." -ForegroundColor Cyan
 
 $header = @'
 # =============================================================================
-# PETRA OMNITOOL (TEK DOSYA / UZAKTAN CALISTIRMA SURUMU)
+# PETRA (TEK DOSYA / UZAKTAN CALISTIRMA SURUMU)
 # Post-Install & Script Engine v4.0
-# Komut: irm tinyurl.com/evrantool | iex (veya irm evrantool.evranumut.workers.dev | iex)
 # Mimari: 100% Pure ASCII + Decode-U + WPF XamlReader + Runspace Multithreading
 # =============================================================================
 $ErrorActionPreference = 'Continue'
@@ -74,27 +104,35 @@ $ErrorActionPreference = 'Continue'
 $isAdmin = ([Security.Principal.WindowsPrincipal][Security.Principal.WindowsIdentity]::GetCurrent()).IsInRole([Security.Principal.WindowsBuiltInRole]::Administrator)
 $isSta   = ([System.Threading.Thread]::CurrentThread.GetApartmentState() -eq 'STA')
 
+# Keep the exact bytes used for this launch, including when invoked in memory.
+$source = $MyInvocation.MyCommand.Definition
+if ($MyInvocation.MyCommand.CommandType -eq 'ExternalScript') {
+    $source = [IO.File]::ReadAllText($PSCommandPath)
+}
+if (-not $source -or $source.Length -lt 200) { throw "PETRA kaynak metni bulunamadi." }
+$bytes = [Text.Encoding]::UTF8.GetBytes($source)
+$script:PetraHash = [BitConverter]::ToString([Security.Cryptography.SHA256]::Create().ComputeHash($bytes)).Replace('-','')
+
 if ((-not $isAdmin) -or (-not $isSta)) {
-    $tempRunner = Join-Path $env:TEMP "PetraOmniTool_Runtime.ps1"
-    # Once iex ile gelen gomulu betik metnini kullan (yanlis dosya kopyalanmasin),
-    # sonra -File ile calistirilan gercek betik yolunu, en son uzaktan indirmeyi dene.
-    if ($MyInvocation.MyCommand.Definition -and ($MyInvocation.MyCommand.Definition.Length -gt 200)) {
-        [System.IO.File]::WriteAllText($tempRunner, $MyInvocation.MyCommand.Definition, (New-Object System.Text.UTF8Encoding($false)))
-    } elseif ($PSCommandPath -and (Test-Path $PSCommandPath)) {
-        Copy-Item -Path $PSCommandPath -Destination $tempRunner -Force
-    } else {
-        Invoke-RestMethod -Uri "https://evrantool.evranumut.workers.dev" -OutFile $tempRunner
+    $tempRunner = Join-Path $env:TEMP ("PETRA-" + [guid]::NewGuid() + ".ps1")
+    [IO.File]::WriteAllBytes($tempRunner, $bytes)
+    # Pass only encoded data across UAC and execute the checked buffer once.
+    $launch = @{file=$tempRunner; hash=$script:PetraHash; arguments=@($args)} | ConvertTo-Json -Compress
+    $data = [Convert]::ToBase64String([Text.Encoding]::UTF8.GetBytes($launch))
+    $loader = {
+        $ErrorActionPreference = 'Stop'
+        $info = [Text.Encoding]::UTF8.GetString([Convert]::FromBase64String('PAYLOAD')) | ConvertFrom-Json
+        $buffer = [IO.File]::ReadAllBytes($info.file)
+        $actual = [BitConverter]::ToString([Security.Cryptography.SHA256]::Create().ComputeHash($buffer)).Replace('-','')
+        if ($actual -ne $info.hash) { throw 'PETRA SHA-256 dogrulanamadi.' }
+        $params = @($info.arguments)
+        & ([scriptblock]::Create([Text.Encoding]::UTF8.GetString($buffer))) @params
     }
-    $argList = "-NoProfile -STA -ExecutionPolicy Bypass -File `"$tempRunner`""
-    if ($args.Count -gt 0) {
-        $escapedArgs = $args | ForEach-Object { "`"$_`"" }
-        $argList += " " + ($escapedArgs -join " ")
-    }
+    $encoded = [Convert]::ToBase64String([Text.Encoding]::Unicode.GetBytes($loader.ToString().Replace('PAYLOAD',$data)))
     try {
-        Start-Process powershell.exe -ArgumentList $argList -Verb RunAs -ErrorAction Stop
-    } catch {
-        Write-Host "[HATA] Yonetici olarak yeniden baslatilamadi: $($_.Exception.Message)" -ForegroundColor Red
-        Write-Host "[i] PowerShell'i 'Yonetici olarak calistir' secenegiyle acip tekrar deneyin." -ForegroundColor Yellow
+        Start-Process powershell.exe -ArgumentList "-NoProfile -STA -EncodedCommand $encoded" -Verb RunAs -Wait -ErrorAction Stop
+    } finally {
+        Remove-Item -LiteralPath $tempRunner -Force -ErrorAction SilentlyContinue
     }
     return
 }
@@ -109,44 +147,44 @@ if (!(Test-Path $appsPath)) { throw "Dosya bulunamadi: $appsPath" }
 $rawApps = Clean-SourceText ([System.IO.File]::ReadAllText($appsPath, [System.Text.Encoding]::UTF8))
 $kirilShader = [string]([char]0x0448 + [char]0x0435 + [char]0x0439 + "der")
 $rawApps = $rawApps.Replace($kirilShader, "shader")
-[System.IO.File]::WriteAllText($appsPath, $rawApps, $utf8NoBom)
 $appsJson = ConvertTo-AsciiUnicodeEscape $rawApps
+Assert-ValidJson $appsJson "config\apps.json"
 
 # 2. features.json Okuma
 $featuresPath = Join-Path $baseDir "config\features.json"
 $featuresJson = if (Test-Path $featuresPath) {
     $rawFeat = Clean-SourceText ([System.IO.File]::ReadAllText($featuresPath, [System.Text.Encoding]::UTF8))
-    [System.IO.File]::WriteAllText($featuresPath, $rawFeat, $utf8NoBom)
     ConvertTo-AsciiUnicodeEscape $rawFeat
 } else { "[]" }
+Assert-ValidJson $featuresJson "config\features.json"
 
 # 3. tweaks.json Okuma
 $tweaksPath = Join-Path $baseDir "config\tweaks.json"
 $tweaksJson = if (Test-Path $tweaksPath) {
     $rawTwk = Clean-SourceText ([System.IO.File]::ReadAllText($tweaksPath, [System.Text.Encoding]::UTF8))
-    [System.IO.File]::WriteAllText($tweaksPath, $rawTwk, $utf8NoBom)
     ConvertTo-AsciiUnicodeEscape $rawTwk
 } else { "[]" }
+Assert-ValidJson $tweaksJson "config\tweaks.json"
 
 # 4. bloatware.json Okuma
 $bloatwarePath = Join-Path $baseDir "config\bloatware.json"
 $bloatwareJson = if (Test-Path $bloatwarePath) {
     $rawBloat = Clean-SourceText ([System.IO.File]::ReadAllText($bloatwarePath, [System.Text.Encoding]::UTF8))
-    [System.IO.File]::WriteAllText($bloatwarePath, $rawBloat, $utf8NoBom)
     ConvertTo-AsciiUnicodeEscape $rawBloat
 } else { "[]" }
+Assert-ValidJson $bloatwareJson "config\bloatware.json"
 
-# 5. mas.aio.cmd (Ozel AIO Lisans Araci) Okuma
-$masCmdPath = Join-Path $baseDir "scripts\mas.aio.cmd"
+# 5. uet.pas.cmd (Ozel AIO Lisans Araci) Okuma
+$masCmdPath = Join-Path $baseDir "scripts\uet.pas.cmd"
 if (!(Test-Path $masCmdPath)) {
-    throw "Dosya bulunamadi: $masCmdPath (scripts\mas.aio.cmd dosya adini kontrol edin)"
+    throw "Dosya bulunamadi: $masCmdPath (scripts\uet.pas.cmd dosya adini kontrol edin)"
 }
 $rawMas = Clean-SourceText ([System.IO.File]::ReadAllText($masCmdPath, [System.Text.Encoding]::UTF8))
-[System.IO.File]::WriteAllText($masCmdPath, $rawMas, $utf8NoBom)
 $masCmdAscii = ConvertTo-AsciiUnicodeEscape $rawMas
 if ($masCmdAscii.Length -lt 100) {
-    throw "mas.aio.cmd okunamadi veya bos gorunuyor ($masCmdPath)."
+    throw "uet.pas.cmd okunamadi veya bos gorunuyor ($masCmdPath)."
 }
+Assert-HereStringSafe $masCmdAscii "scripts\uet.pas.cmd"
 
 # 5b. Uygulama Logosu (assets\logo.ico -> base64 gomulu, tek dosya dagitimi korunur)
 $logoPath = Join-Path $baseDir "assets\logo.ico"
@@ -169,7 +207,7 @@ if (!(Test-Path $xamlPath)) { throw "Dosya bulunamadi: $xamlPath" }
 if (!(Test-Path $manifestPath)) { throw "Dosya bulunamadi: $manifestPath" }
 
 $rawXaml = Clean-SourceText ([System.IO.File]::ReadAllText($xamlPath, [System.Text.Encoding]::UTF8))
-[System.IO.File]::WriteAllText($xamlPath, $rawXaml, $utf8NoBom)
+Assert-HereStringSafe $rawXaml "xaml\input.xaml"
 
 $manifest = Import-PowerShellDataFile -Path $manifestPath
 if (-not $manifest -or -not $manifest.Order -or $manifest.Order.Count -eq 0) {
@@ -187,7 +225,6 @@ foreach ($rel in $manifest.Order) {
     if (!(Test-Path $modulePath)) { throw "Modul bulunamadi: $modulePath" }
 
     $rawModule = Clean-SourceText ([System.IO.File]::ReadAllText($modulePath, [System.Text.Encoding]::UTF8))
-    [System.IO.File]::WriteAllText($modulePath, $rawModule, $utf8NoBom)
     $moduleBytes += [System.Text.Encoding]::UTF8.GetByteCount($rawModule)
 
     $lineNo = 0
@@ -216,6 +253,12 @@ try {
     exit 1
 }
 
+# 6d. Gomulen veri bloklari here-string'i erken kapatmamali.
+Assert-HereStringSafe $appsJson "config\apps.json"
+Assert-HereStringSafe $featuresJson "config\features.json"
+Assert-HereStringSafe $tweaksJson "config\tweaks.json"
+Assert-HereStringSafe $bloatwareJson "config\bloatware.json"
+
 $xaml = ConvertTo-AsciiXaml $rawXaml
 $main = ConvertTo-AsciiUnicodeEscape $rawMain
 
@@ -225,13 +268,25 @@ $fullScript = (Clean-SourceText $header) + "`r`n`r`n" +
     "`$sync.FeaturesConfig = @'`r`n" + $featuresJson + "`r`n'@ | ConvertFrom-Json`r`n`r`n" +
     "`$sync.TweaksConfig = @'`r`n" + $tweaksJson + "`r`n'@ | ConvertFrom-Json`r`n`r`n" +
     "`$sync.BloatwareConfig = @'`r`n" + $bloatwareJson + "`r`n'@ | ConvertFrom-Json`r`n`r`n" +
-    "`$sync.MasScript = @'`r`n" + $masCmdAscii + "`r`n'@`r`n`r`n" +
+    "`$sync.AioScript = @'`r`n" + $masCmdAscii + "`r`n'@`r`n`r`n" +
     "`$sync.LogoBase64 = '" + $logoB64 + "'`r`n`r`n" +
     "`$sync.Xaml = @'`r`n" + $xaml + "`r`n'@`r`n`r`n" +
     $main + "`r`n"
 
-$tempOutput = "$outputFile.tmp"
+$tempOutput = "$outputFile.$([guid]::NewGuid()).tmp"
+Assert-PureAscii $fullScript "Derlenen betik"
 [System.IO.File]::WriteAllText($tempOutput, $fullScript, $asciiEnc)
+
+# 7b. Kodsuz kayip kontrolu: ASCII yaziminda karakter '?' olarak degismemeli.
+$roundTrip = [System.IO.File]::ReadAllText($tempOutput, [System.Text.Encoding]::ASCII)
+if ($roundTrip.Length -ne $fullScript.Length) {
+    Remove-Item -Path $tempOutput -Force -ErrorAction SilentlyContinue
+    throw "ASCII donusumunde veri kaybi saptandi ($($fullScript.Length) -> $($roundTrip.Length) karakter)."
+}
+if ($roundTrip.Contains([string][char]0xFFFD)) {
+    Remove-Item -Path $tempOutput -Force -ErrorAction SilentlyContinue
+    throw "Cikti dosyasinda bozuk (U+FFFD) karakter bulundu."
+}
 
 # 8. AST Sozdizimi (Syntax) Dogrulamasi
 $tokens = $null
@@ -247,7 +302,13 @@ if ($parseErrors -and $parseErrors.Count -gt 0) {
 }
 
 # 9. Dogrulanmis ciktiyi atomik olarak yayinla (eski calisan surum bozulmaz)
-Move-Item -Path $tempOutput -Destination $outputFile -Force
+if ([IO.File]::Exists($outputFile)) {
+    [IO.File]::Replace($tempOutput, $outputFile, [System.Management.Automation.Language.NullString]::Value)
+} else {
+    [IO.File]::Move($tempOutput, $outputFile)
+}
+$hash = (Get-FileHash -LiteralPath $outputFile -Algorithm SHA256).Hash
+[IO.File]::WriteAllText((Join-Path $baseDir 'release.json'), (@{sha256=$hash} | ConvertTo-Json -Compress), $utf8NoBom)
 
 $fileSizeKb = [math]::Round((Get-Item $outputFile).Length / 1KB, 1)
 Write-Host "[BASARILI] $outputFile olusturuldu! ($fileSizeKb KB | 100% Pure ASCII & AST Dogrulandi)" -ForegroundColor Green

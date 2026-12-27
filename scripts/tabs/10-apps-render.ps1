@@ -51,7 +51,7 @@ function Initialize-CategoryPills {
         $cName = $cat.Category
         $btn = New-Object System.Windows.Controls.Button
         $btn.Style = $script:window.FindResource("CatPillStyle")
-        $btn.Content = "$cName ($($cat.Apps.Count))"
+        $btn.Content = "$cName ($(@($cat.Apps).Count))"
         $btn.Tag = $cName
         $btn.Add_Click({
             param($sender, $e)
@@ -130,7 +130,7 @@ function Render-InstalledStrip {
         $fbBorder.BorderThickness = New-Object System.Windows.Thickness(1)
         $fbBorder.CornerRadius = New-Object System.Windows.CornerRadius(6)
 
-        $cleanName = $app.Name.TrimStart('.')
+        $cleanName = ([string]$app.Name).TrimStart('.')
         $initChar = if ($cleanName.Length -gt 0) { $cleanName.Substring(0, 1).ToUpperInvariant() } else { "A" }
         $fbTxt = New-Object System.Windows.Controls.TextBlock
         $fbTxt.Text = $initChar
@@ -192,6 +192,8 @@ function Render-InstalledStrip {
             $pkgId = [string]$sender.Tag
             $newState = -not ($script:SelectedApps[$pkgId] -eq $true)
             $script:SelectedApps[$pkgId] = $newState
+            if ($newState) { $script:ManualAppSelections[$pkgId] = $true }
+            else { [void]$script:ManualAppSelections.Remove($pkgId) }
             if ($script:AllAppCheckboxes.ContainsKey($pkgId)) {
                 $script:AllAppCheckboxes[$pkgId].IsChecked = $newState
             }
@@ -239,6 +241,9 @@ function Render-Apps {
 function Build-AppsUI {
     $script:IconTargets = New-Object System.Collections.ArrayList
     $script:IconRefreshIndex = 0
+    $script:IconRefreshUpdates = 0
+    $script:IconRefreshDone = $false
+    $script:IconRefreshSeen = -1
     Render-InstalledStrip
     $script:MainStackPanel.Children.Clear()
     $script:AppCheckboxes.Clear()
@@ -306,7 +311,7 @@ function Build-AppsUI {
             $fallbackBorder.BorderThickness = New-Object System.Windows.Thickness(1)
             $fallbackBorder.CornerRadius = New-Object System.Windows.CornerRadius(6)
 
-            $cleanName = $app.Name.TrimStart('.')
+            $cleanName = ([string]$app.Name).TrimStart('.')
             $initialChar = if ($cleanName.Length -gt 0) { $cleanName.Substring(0, 1).ToUpperInvariant() } else { "A" }
             $fallbackText = New-Object System.Windows.Controls.TextBlock
             $fallbackText.Text = $initialChar
@@ -379,14 +384,18 @@ function Build-AppsUI {
 
             $cb.Add_Checked({
                 param($s, $e)
-                $script:SelectedApps[[string]$s.Tag] = $true
-                Update-AppCardVisual ([string]$s.Tag)
+                $appId = [string]$s.Tag
+                $script:SelectedApps[$appId] = $true
+                if (-not $script:SuppressManualTracking) { $script:ManualAppSelections[$appId] = $true }
+                Update-AppCardVisual $appId
                 Update-AllSelectionCounts
             })
             $cb.Add_Unchecked({
                 param($s, $e)
-                $script:SelectedApps[[string]$s.Tag] = $false
-                Update-AppCardVisual ([string]$s.Tag)
+                $appId = [string]$s.Tag
+                $script:SelectedApps[$appId] = $false
+                if (-not $script:SuppressManualTracking) { [void]$script:ManualAppSelections.Remove($appId) }
+                Update-AppCardVisual $appId
                 Update-AllSelectionCounts
             })
 
@@ -474,9 +483,12 @@ function Apply-AppFilter {
                 $visible = $false
             }
             if ($visible -and -not [string]::IsNullOrEmpty($query)) {
-                $visible = ($app.Name.ToLowerInvariant().Contains($query) -or
-                            $app.Id.ToLowerInvariant().Contains($query) -or
-                            $app.Description.ToLowerInvariant().Contains($query))
+                $appName = ([string]$app.Name).ToLowerInvariant()
+                $appId   = ([string]$app.Id).ToLowerInvariant()
+                $appDesc = ([string]$app.Description).ToLowerInvariant()
+                $visible = ($appName.Contains($query) -or
+                            $appId.Contains($query) -or
+                            $appDesc.Contains($query))
             }
             $card.Visibility = if ($visible) { "Visible" } else { "Collapsed" }
             if ($visible) {
@@ -516,12 +528,23 @@ function Update-InstalledCardVisuals {
 $sync.RenderRequested = $false
 
 # Ikonlari tek seferde degil, kucuk partiler halinde guncelle (UI donmasini engeller).
-function Update-RenderedIcons([int]$BatchSize = 20) {
+# Imlec tum listeyi dongu halinde tarar; boylece indirme sirasi ne olursa olsun
+# hazir olan ikonlar beklemeden ekrana gelir.
+function Update-RenderedIcons([int]$BatchSize = 40) {
     $targets = $script:IconTargets
-    if ($null -eq $targets -or $script:IconRefreshIndex -ge $targets.Count) { return $true }
-    $end = [Math]::Min($script:IconRefreshIndex + $BatchSize, $targets.Count)
-    for ($i = $script:IconRefreshIndex; $i -lt $end; $i++) {
-        $t = $targets[$i]
+    if ($null -eq $targets -or $targets.Count -eq 0) { return $true }
+    $count = $targets.Count
+    $processed = 0
+    while ($processed -lt $BatchSize) {
+        if ($script:IconRefreshIndex -ge $count) {
+            # Tam bir tur bitti. Bu turda hicbir ikon gelmediyse is bitti.
+            if ($script:IconRefreshUpdates -eq 0) { return $true }
+            $script:IconRefreshUpdates = 0
+            $script:IconRefreshIndex = 0
+        }
+        $t = $targets[$script:IconRefreshIndex]
+        $script:IconRefreshIndex++
+        $processed++
         if ($null -eq $t) { continue }
         if ($null -ne $t.Image.Source) { continue }
         $src = Get-CachedImageSource $t.Url
@@ -529,13 +552,16 @@ function Update-RenderedIcons([int]$BatchSize = 20) {
             $t.Image.Source = $src
             $t.Image.Visibility = "Visible"
             $t.Fallback.Visibility = "Collapsed"
+            $script:IconRefreshUpdates++
         }
     }
-    $script:IconRefreshIndex = $end
-    return ($script:IconRefreshIndex -ge $targets.Count)
+    return $false
 }
 
 $script:IconRefreshIndex = 0
+$script:IconRefreshUpdates = 0
+$script:IconRefreshSeen = -1
+$script:IconRefreshDone = $false
 $script:IconRefreshTimer = New-Object System.Windows.Threading.DispatcherTimer
 $script:IconRefreshTimer.Interval = [TimeSpan]::FromMilliseconds(100)
 $script:IconRefreshTimer.Add_Tick({
@@ -572,9 +598,25 @@ $script:IconRefreshTimer.Add_Tick({
         }
         return
     }
-    if (-not $sync.IconDownloadsReady) { return }
-    if ($script:IconRefreshIndex -lt $script:IconTargets.Count) {
-        [void](Update-RenderedIcons 20)
+    if ($script:IconRefreshDone) { return }
+
+    $iconProgress = 0
+    try { if ($sync.IconDownloadLog) { $iconProgress = [int]$sync.IconDownloadLog.Count } } catch {}
+    $iconReady = [bool]$sync.IconDownloadsReady
+    if (-not $iconReady -and $sync.IconCountdown) {
+        try { $iconReady = [bool]$sync.IconCountdown.IsSet } catch {}
+    }
+    $iconExpected = 0
+    try { $iconExpected = [int]$sync.IconDownloadTotal } catch {}
+    if (-not $iconReady -and $iconExpected -gt 0 -and $iconProgress -ge $iconExpected) { $iconReady = $true }
+
+    if ($iconReady) {
+        # Indirme bitti; kalan ikonlari arka arkaya partiler halinde uygula.
+        $script:IconRefreshDone = [bool](Update-RenderedIcons 24)
+    } elseif ($iconProgress -ne $script:IconRefreshSeen) {
+        # Indirme surerken tamamlanan her yeni ikonu beklemeden ekrana tasi.
+        $script:IconRefreshSeen = $iconProgress
+        [void](Update-RenderedIcons 24)
     }
 })
 $script:IconRefreshTimer.Start()
@@ -604,6 +646,7 @@ $script:BtnClearSearch.Add_Click({
             if ($cb.IsChecked -eq $true) { $cb.IsChecked = $false }
         }
         $script:SelectedApps.Clear()
+        $script:ManualAppSelections.Clear()
         $script:ActiveAppPresetIds = @()
         Update-AllSelectionCounts
     }
@@ -653,30 +696,43 @@ function Select-AppPreset([string[]]$ids, [string]$presetTitle) {
     $newSet = @{}
     foreach ($id in $newIds) { $newSet[$id] = $true }
 
-    # Onceki profilin ekledigi, yeni profilde olmayan secimleri kaldir.
     $removed = 0
-    foreach ($oldId in @($script:ActiveAppPresetIds)) {
-        if ($newSet.ContainsKey($oldId)) { continue }
-        if ($script:SelectedApps[$oldId] -eq $true) { $removed++ }
-        $script:SelectedApps[$oldId] = $false
-        if ($script:AllAppCheckboxes.ContainsKey($oldId)) {
-            $script:AllAppCheckboxes[$oldId].IsChecked = $false
-        }
-    }
-
-    # Yeni profilin uygulamalarini sec (manuel secimler korunur).
+    $kept = 0
     $added = 0
-    foreach ($id in $newIds) {
-        if ($script:SelectedApps[$id] -ne $true) { $added++ }
-        $script:SelectedApps[$id] = $true
-        if ($script:AllAppCheckboxes.ContainsKey($id)) {
-            $script:AllAppCheckboxes[$id].IsChecked = $true
+    $oldPreset = @($script:ActiveAppPresetIds)
+    $script:SuppressManualTracking = $true
+    try {
+        # Onceki profilin ekledigi, yeni profilde olmayan secimleri kaldir.
+        # Kullanicinin elle sectigi uygulamalar korunur.
+        foreach ($oldId in $oldPreset) {
+            if ($newSet.ContainsKey($oldId)) { continue }
+            if ($script:ManualAppSelections[$oldId] -eq $true) {
+                if ($script:SelectedApps[$oldId] -eq $true) { $kept++ }
+                continue
+            }
+            if ($script:SelectedApps[$oldId] -eq $true) { $removed++ }
+            $script:SelectedApps[$oldId] = $false
+            if ($script:AllAppCheckboxes.ContainsKey($oldId)) {
+                $script:AllAppCheckboxes[$oldId].IsChecked = $false
+            }
         }
+
+        # Yeni profilin uygulamalarini sec.
+        foreach ($id in $newIds) {
+            if ($script:SelectedApps[$id] -ne $true) { $added++ }
+            $script:SelectedApps[$id] = $true
+            if ($script:AllAppCheckboxes.ContainsKey($id)) {
+                $script:AllAppCheckboxes[$id].IsChecked = $true
+            }
+        }
+    } finally {
+        $script:SuppressManualTracking = $false
     }
     $script:ActiveAppPresetIds = $newIds
     Update-AllSelectionCounts
     Switch-Tab "Apps"
-    Write-UiLog (Decode-U "[+] $presetTitle uygulandi (+$added eklendi, -$removed cikarildi; manuel secimler korundu).")
+    $keptNote = if ($kept -gt 0) { ", $kept manuel secim korundu" } else { "" }
+    Write-UiLog (Decode-U "[+] $presetTitle uygulandi (+$added eklendi, -$removed cikarildi$keptNote).")
 }
 
 $script:BtnPresetUmut.Add_Click({
@@ -722,12 +778,20 @@ $script:BtnPresetStandard.Add_Click({
 })
 
 $script:BtnClearSelection.Add_Click({
-    foreach ($cb in $script:AllAppCheckboxes.Values) { $cb.IsChecked = $false }
-    foreach ($cb in $script:TweakCheckboxes.Values) { $cb.IsChecked = $false }
-    foreach ($cb in $script:FeatureCheckboxes.Values) { $cb.IsChecked = $false }
-    foreach ($cb in $script:BloatCheckboxes.Values) { $cb.IsChecked = $false }
-    # Unchecked isleyicileri secimi tekrar false olarak ekledigi icin en sona birak.
-    $script:SelectedApps.Clear()
+    $script:SuppressManualTracking = $true
+    try {
+        foreach ($cb in $script:AllAppCheckboxes.Values) { $cb.IsChecked = $false }
+        foreach ($cb in $script:TweakCheckboxes.Values) { $cb.IsChecked = $false }
+        foreach ($cb in $script:FeatureCheckboxes.Values) { $cb.IsChecked = $false }
+        foreach ($cb in $script:BloatCheckboxes.Values) { $cb.IsChecked = $false }
+        # Unchecked isleyicileri secimi tekrar false olarak ekledigi icin en sona birak.
+        $script:SelectedApps.Clear()
+    } finally {
+        $script:SuppressManualTracking = $false
+    }
+    $script:ManualAppSelections.Clear()
+    $script:ManualTweakSelections.Clear()
+    $script:ActiveAppPresetIds = @()
     Update-AllSelectionCounts
     Write-UiLog (Decode-U "[i] Tum menulerdeki secimler temizlendi.")
 })

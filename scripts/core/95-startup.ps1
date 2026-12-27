@@ -21,7 +21,8 @@ Render-Bloatware
 Update-AllSelectionCounts
 Initialize-ThemePopup
 
-Write-UiLog (Decode-U "[OK] Petra OmniTool v4.0 hazir. Toplam $($script:TotalAppCount) uygulama logolariyla yuklendi.")
+Write-UiLog (Decode-U "[OK] PETRA hazir. Toplam $($script:TotalAppCount) uygulama listelendi.")
+Write-UiLog (Decode-U "[i] Uygulama logolari arka planda yukleniyor; hazir oldukca kartlara eklenecek.")
 Write-UiLog (Decode-U ("[i] Aktif tema: " + $script:Theme.Name))
 if ($script:ThemeLoadedFromSettings) {
     Write-UiLog (Decode-U "[i] Kayitli tema tercihi yuklendi (settings.json).")

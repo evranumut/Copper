@@ -1,5 +1,5 @@
 # =============================================================================
-# PETRA OMNITOOL v4.0 - POST-INSTALL & SCRIPT ENGINE (100% PURE ASCII)
+# PETRA - POST-INSTALL & SCRIPT ENGINE (100% PURE ASCII)
 # =============================================================================
 
 [Net.ServicePointManager]::SecurityProtocol = [Net.SecurityProtocolType]::Tls12

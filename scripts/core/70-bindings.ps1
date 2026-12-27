@@ -82,7 +82,7 @@ $script:BtnClearBloat         = $script:window.FindName("BtnClearBloat")
 $script:BtnReinstallBloatware = $script:window.FindName("BtnReinstallBloatware")
 $script:BtnRemoveBloatware    = $script:window.FindName("BtnRemoveBloatware")
 
-# Sekme 5: Sistem Araclari & Petra Kontrolleri
+# Sekme 5: Sistem Araclari & PETRA Kontrolleri
 $script:BtnRunMAS              = $script:window.FindName("BtnRunMAS")
 $script:BtnCreateGodMode       = $script:window.FindName("BtnCreateGodMode")
 $script:BtnRunOOSU             = $script:window.FindName("BtnRunOOSU")
@@ -152,7 +152,7 @@ if (-not $script:LogColumn) {
 if ($script:TxtLog) { $script:TxtLog.Document.PagePadding = New-Object System.Windows.Thickness(0) }
 
 if ($script:BtnRunMAS) {
-    $script:BtnRunMAS.Content = Decode-U "\uD83D\uDD11 Petra Lisans ve Sistem Yonetim Araci (HWID / Ohook / KMS)"
+    $script:BtnRunMAS.Content = Decode-U "\uD83D\uDD11 PETRA Lisans ve Sistem Yonetim Araci (HWID / Ohook / KMS)"
 }
 
 $sync.TxtLog                = $script:TxtLog

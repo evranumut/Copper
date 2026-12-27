@@ -1,5 +1,5 @@
 # =============================================================================
-# PETRA OMNITOOL v4.0 - ORANGE CONSOLE BANNER (PURE ASCII / 90 KOLON)
+# PETRA - ORANGE CONSOLE BANNER (PURE ASCII / 90 KOLON)
 # =============================================================================
 
 function Show-ModernHeader {
@@ -26,9 +26,9 @@ function Show-ModernHeader {
     Write-Host (Decode-U "  ${C_Orange}\u2502${Reset}${C_LightO}   \u255A\u2550\u255D     \u255A\u2550\u2550\u2550\u2550\u2550\u2550\u255D   \u255A\u2550\u255D   \u255A\u2550\u255D  \u255A\u2550\u255D\u255A\u2550\u255D  \u255A\u2550\u255D  ${C_Orange}\u2502${Reset}  ${C_Gray}by Umut Evran${Reset}                          ${C_Orange}\u2502${Reset}")
     Write-Host (Decode-U "  ${C_Orange}\u2502${Reset}    ${C_Gray}Post-Install & Script Automation Engine                                             ${C_Orange}\u2502${Reset}")
     Write-Host (Decode-U "  ${C_Orange}${Mid}${Reset}")
-    Write-Host (Decode-U ("  ${C_Orange}\u2502${Reset}   ${C_Green}\u26A1${Reset} ${C_White}Petra Haz\u0131r${Reset}${C_Gray}  |  ${Reset}${C_White}Pure ASCII UI${Reset}${C_Gray}  |  ${Reset}${C_White}Runspace Threading Aktif${Reset}" + (" " * 25) + "${C_Orange}\u2502${Reset}"))
+    Write-Host (Decode-U ("  ${C_Orange}\u2502${Reset}   ${C_Green}\u26A1${Reset} ${C_White}PETRA Haz\u0131r${Reset}${C_Gray}  |  ${Reset}${C_White}Pure ASCII UI${Reset}${C_Gray}  |  ${Reset}${C_White}Runspace Threading Aktif${Reset}" + (" " * 25) + "${C_Orange}\u2502${Reset}"))
     Write-Host (Decode-U "  ${C_Orange}${Bot}${Reset}")
     Write-Host ""
-    try { $Host.UI.RawUI.WindowTitle = "Petra OmniTool v4.0 - Post-Install & Script Engine" } catch {}
+    try { $Host.UI.RawUI.WindowTitle = "PETRA" } catch {}
 }
 Show-ModernHeader

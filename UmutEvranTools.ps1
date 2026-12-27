@@ -1,7 +1,6 @@
 # =============================================================================
-# PETRA OMNITOOL (TEK DOSYA / UZAKTAN CALISTIRMA SURUMU)
+# PETRA (TEK DOSYA / UZAKTAN CALISTIRMA SURUMU)
 # Post-Install & Script Engine v4.0
-# Komut: irm tinyurl.com/evrantool | iex (veya irm evrantool.evranumut.workers.dev | iex)
 # Mimari: 100% Pure ASCII + Decode-U + WPF XamlReader + Runspace Multithreading
 # =============================================================================
 $ErrorActionPreference = 'Continue'
@@ -11,27 +10,35 @@ $ErrorActionPreference = 'Continue'
 $isAdmin = ([Security.Principal.WindowsPrincipal][Security.Principal.WindowsIdentity]::GetCurrent()).IsInRole([Security.Principal.WindowsBuiltInRole]::Administrator)
 $isSta   = ([System.Threading.Thread]::CurrentThread.GetApartmentState() -eq 'STA')
 
+# Keep the exact bytes used for this launch, including when invoked in memory.
+$source = $MyInvocation.MyCommand.Definition
+if ($MyInvocation.MyCommand.CommandType -eq 'ExternalScript') {
+    $source = [IO.File]::ReadAllText($PSCommandPath)
+}
+if (-not $source -or $source.Length -lt 200) { throw "PETRA kaynak metni bulunamadi." }
+$bytes = [Text.Encoding]::UTF8.GetBytes($source)
+$script:PetraHash = [BitConverter]::ToString([Security.Cryptography.SHA256]::Create().ComputeHash($bytes)).Replace('-','')
+
 if ((-not $isAdmin) -or (-not $isSta)) {
-    $tempRunner = Join-Path $env:TEMP "PetraOmniTool_Runtime.ps1"
-    # Once iex ile gelen gomulu betik metnini kullan (yanlis dosya kopyalanmasin),
-    # sonra -File ile calistirilan gercek betik yolunu, en son uzaktan indirmeyi dene.
-    if ($MyInvocation.MyCommand.Definition -and ($MyInvocation.MyCommand.Definition.Length -gt 200)) {
-        [System.IO.File]::WriteAllText($tempRunner, $MyInvocation.MyCommand.Definition, (New-Object System.Text.UTF8Encoding($false)))
-    } elseif ($PSCommandPath -and (Test-Path $PSCommandPath)) {
-        Copy-Item -Path $PSCommandPath -Destination $tempRunner -Force
-    } else {
-        Invoke-RestMethod -Uri "https://evrantool.evranumut.workers.dev" -OutFile $tempRunner
+    $tempRunner = Join-Path $env:TEMP ("PETRA-" + [guid]::NewGuid() + ".ps1")
+    [IO.File]::WriteAllBytes($tempRunner, $bytes)
+    # Pass only encoded data across UAC and execute the checked buffer once.
+    $launch = @{file=$tempRunner; hash=$script:PetraHash; arguments=@($args)} | ConvertTo-Json -Compress
+    $data = [Convert]::ToBase64String([Text.Encoding]::UTF8.GetBytes($launch))
+    $loader = {
+        $ErrorActionPreference = 'Stop'
+        $info = [Text.Encoding]::UTF8.GetString([Convert]::FromBase64String('PAYLOAD')) | ConvertFrom-Json
+        $buffer = [IO.File]::ReadAllBytes($info.file)
+        $actual = [BitConverter]::ToString([Security.Cryptography.SHA256]::Create().ComputeHash($buffer)).Replace('-','')
+        if ($actual -ne $info.hash) { throw 'PETRA SHA-256 dogrulanamadi.' }
+        $params = @($info.arguments)
+        & ([scriptblock]::Create([Text.Encoding]::UTF8.GetString($buffer))) @params
     }
-    $argList = "-NoProfile -STA -ExecutionPolicy Bypass -File `"$tempRunner`""
-    if ($args.Count -gt 0) {
-        $escapedArgs = $args | ForEach-Object { "`"$_`"" }
-        $argList += " " + ($escapedArgs -join " ")
-    }
+    $encoded = [Convert]::ToBase64String([Text.Encoding]::Unicode.GetBytes($loader.ToString().Replace('PAYLOAD',$data)))
     try {
-        Start-Process powershell.exe -ArgumentList $argList -Verb RunAs -ErrorAction Stop
-    } catch {
-        Write-Host "[HATA] Yonetici olarak yeniden baslatilamadi: $($_.Exception.Message)" -ForegroundColor Red
-        Write-Host "[i] PowerShell'i 'Yonetici olarak calistir' secenegiyle acip tekrar deneyin." -ForegroundColor Yellow
+        Start-Process powershell.exe -ArgumentList "-NoProfile -STA -EncodedCommand $encoded" -Verb RunAs -Wait -ErrorAction Stop
+    } finally {
+        Remove-Item -LiteralPath $tempRunner -Force -ErrorAction SilentlyContinue
     }
     return
 }
@@ -2817,12 +2824,12 @@ $sync.BloatwareConfig = @'
 ]
 '@ | ConvertFrom-Json
 
-$sync.MasScript = @'
+$sync.AioScript = @'
 @setlocal DisableDelayedExpansion
 @echo off
 
 :: ============================================================================
-:: PROJE: PETRA OMNITOOL - GELISMIS WINDOWS & OFFICE SISTEM YONETIM ARACI (AIO)
+:: PROJE: PETRA - GELISMIS WINDOWS & OFFICE SISTEM YONETIM ARACI (AIO)
 :: DURUM: FAZ 1 - FAZ 6 FINAL SURUM (HWID / OHOOK / TSFORGE CRASH FIX)
 :: ============================================================================
 
@@ -2970,11 +2977,11 @@ if defined _args (
 for /f "tokens=2*" %%a in ('reg query "HKLM\SOFTWARE\Microsoft\Windows NT\CurrentVersion" /v EditionID 2^>nul') do set "edition_id=%%b"
 set "edition_id=!edition_id: =!"
 if "%_unattended%"=="0" mode con cols=98 lines=32 >nul 2>&1
-title Petra OmniTool - Gelismis Sistem ve Lisans Yonetim Araci v4.0 [Mimari: %os_arch% ^| Build: %winbuild%]
+title PETRA
 cls
 echo.
 echo   !_Cyan!==============================================================================================!_Reset!
-echo      !_White!PETRA OMNITOOL - GELISMIS WINDOWS ^& OFFICE LISANS YONETIM ARACI (AIO)!_Reset!
+echo      !_White!PETRA!_Reset!
 echo      !_Gray!Sistem: %win_edition% [%edition_id%] ^| Mimari: %os_arch% ^| Yapim: %winbuild%!_Reset!
 echo   !_Cyan!==============================================================================================!_Reset!
 if "%_wmi_ok%"=="0" echo      !_Red![UYARI] WMI Servisi [Winmgmt] yanit vermiyor. Sorun Giderme [8] menusunu kullanin.!_Reset!
@@ -4335,7 +4342,7 @@ $sync.LogoBase64 = 'AAABAAYAEBAAAAEAIADCAwAAZgAAABgYAAABACAAwgYAACgEAAAgIAAAAQAg
 $sync.Xaml = @'
 <Window xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-        Title="Petra OmniTool - Post-Install &amp; Script Engine v4.0 (Sistem Kurulum ve Optimizasyon Merkezi)"
+        Title="PETRA"
         Width="1360" Height="880" MinWidth="1120" MinHeight="740"
         WindowStartupLocation="CenterScreen" Background="{DynamicResource WindowBg}" Foreground="#F4F4F5"
         FontFamily="Segoe UI" UseLayoutRounding="True" SnapsToDevicePixels="True"
@@ -4679,8 +4686,7 @@ $sync.Xaml = @'
                                         </Grid>
                                     </Border>
                                     <StackPanel Margin="10,0,0,0" VerticalAlignment="Center">
-                                        <TextBlock Text="PETRA OMNITOOL" FontSize="15" FontWeight="Bold" Foreground="#FAFAFA"/>
-                                        <TextBlock Text="Post-Install &amp; Script Engine v4.0" FontSize="10.5" Foreground="{DynamicResource AccentColor}" Margin="0,3,0,0"/>
+                                        <TextBlock Text="PETRA" FontSize="15" FontWeight="Bold" Foreground="#FAFAFA"/>
                                     </StackPanel>
                                 </StackPanel>
                                 <TextBlock Grid.Row="1" Text="by Umut Evran" FontSize="9" FontStyle="Italic" Foreground="{DynamicResource TextDim}" HorizontalAlignment="Right" VerticalAlignment="Bottom" Margin="0,5,2,0"/>
@@ -4694,7 +4700,7 @@ $sync.Xaml = @'
                             <Button x:Name="BtnNavTweaks" Style="{StaticResource NavButtonStyle}" Content="&#x26A1; Sistem Tweaks"/>
                             <Button x:Name="BtnNavFeatures" Style="{StaticResource NavButtonStyle}" Content="&#x1F6E0;&#xFE0F; Windows &#x00D6;zellikleri &amp; DNS"/>
                             <Button x:Name="BtnNavBloatware" Style="{StaticResource NavButtonStyle}" Content="&#x1F9F9; Bloatware &amp; UWP"/>
-                            <Button x:Name="BtnNavTools" Style="{StaticResource NavButtonStyle}" Content="&#x1F9F0; Sistem Ara&#x00E7;lar&#x0131; &amp; Petra"/>
+                            <Button x:Name="BtnNavTools" Style="{StaticResource NavButtonStyle}" Content="&#x1F9F0; Sistem Ara&#x00E7;lar&#x0131; &amp; PETRA"/>
                             <Button x:Name="BtnNavConfig" Style="{StaticResource NavButtonStyle}" Content="&#x1F4BE; Yedekleme &amp; Config"/>
                         </StackPanel>
 
@@ -4956,7 +4962,7 @@ $sync.Xaml = @'
                 <Border Grid.Row="0" Background="{DynamicResource CardBg}" BorderBrush="{DynamicResource BorderBrushColor}" BorderThickness="1" CornerRadius="9" Padding="14,12" Margin="0,0,0,10">
                     <StackPanel>
                         <TextBlock Text="&#x1F9F0; Sistem Onar&#x0131;m Ara&#x00E7;lar&#x0131; ve Klasik Konsollar" FontSize="15.5" FontWeight="Bold" Foreground="{DynamicResource AccentColor}"/>
-                        <TextBlock Text="DISM/SFC onar&#x0131;m&#x0131;, a&#x011F; s&#x0131;f&#x0131;rlama, O&amp;O ShutUp10++, Petra Lisans Arac&#x0131; ve klasik y&#x00F6;netim konsollar&#x0131;." FontSize="12" Foreground="{DynamicResource TextMuted}" Margin="0,4,0,0" TextWrapping="Wrap"/>
+                        <TextBlock Text="DISM/SFC onar&#x0131;m&#x0131;, a&#x011F; s&#x0131;f&#x0131;rlama, O&amp;O ShutUp10++, PETRA Lisans Arac&#x0131; ve klasik y&#x00F6;netim konsollar&#x0131;." FontSize="12" Foreground="{DynamicResource TextMuted}" Margin="0,4,0,0" TextWrapping="Wrap"/>
                     </StackPanel>
                 </Border>
 
@@ -4965,7 +4971,7 @@ $sync.Xaml = @'
                         <StackPanel>
                             <TextBlock Text="&#x1F527; Sistem Bak&#x0131;m, Onar&#x0131;m ve Harici Ara&#x00E7;lar" FontSize="13.5" FontWeight="Bold" Foreground="{DynamicResource AccentColor}" Margin="4,0,0,10"/>
                             <UniformGrid Columns="2" Margin="0,0,0,16">
-                                <Button x:Name="BtnRunMAS" Style="{StaticResource ActionBtnStyle}" Background="Transparent" BorderBrush="{DynamicResource AccentColor}" Content="&#x1F511; Petra Lisans ve Sistem Y&#x00F6;netim Arac&#x0131; (HWID / Ohook / KMS)" Margin="4"/>
+                                <Button x:Name="BtnRunMAS" Style="{StaticResource ActionBtnStyle}" Background="Transparent" BorderBrush="{DynamicResource AccentColor}" Content="&#x1F511; PETRA Lisans ve Sistem Y&#x00F6;netim Arac&#x0131; (HWID / Ohook / KMS)" Margin="4"/>
                                 <Button x:Name="BtnRunOOSU" Style="{StaticResource ActionBtnStyle}" Background="Transparent" Content="&#x1F6E1;&#xFE0F; O&amp;O ShutUp10++ &#x0130;ndir ve &#x00C7;al&#x0131;&#x015F;t&#x0131;r" Margin="4"/>
                                 <Button x:Name="BtnFixSystemCorruption" Style="{StaticResource ActionBtnStyle}" Background="Transparent" Content="&#x1FA7A; DISM RestoreHealth + SFC /scannow" Margin="4"/>
                                 <Button x:Name="BtnFixWinUpdate" Style="{StaticResource ActionBtnStyle}" Background="Transparent" Content="&#x1F504; Windows Update Bile&#x015F;enlerini S&#x0131;f&#x0131;rla" Margin="4"/>
@@ -5028,7 +5034,7 @@ $sync.Xaml = @'
                         <Border Background="{DynamicResource CardBg}" BorderBrush="{DynamicResource BorderBrushColor}" BorderThickness="1" CornerRadius="8" Padding="12">
                             <DockPanel>
                                 <Button x:Name="BtnCopyCmd" DockPanel.Dock="Right" Style="{StaticResource ActionBtnStyle}" Background="Transparent" Content="&#x1F4CB; Kopyala" Padding="12,6" Margin="10,0,0,0"/>
-                                <TextBox x:Name="TxtRemoteCmd" Text="irm evrantool.evranumut.workers.dev | iex" IsReadOnly="True" Background="Transparent" Foreground="{DynamicResource SuccessFg}" BorderThickness="0" FontFamily="Consolas" FontSize="13.5" VerticalContentAlignment="Center"/>
+                                <TextBox x:Name="TxtRemoteCmd" Text="" HorizontalScrollBarVisibility="Auto" IsReadOnly="True" Background="Transparent" Foreground="{DynamicResource SuccessFg}" BorderThickness="0" FontFamily="Consolas" FontSize="13.5" VerticalContentAlignment="Center"/>
                             </DockPanel>
                         </Border>
                     </StackPanel>
@@ -5095,7 +5101,7 @@ $sync.Xaml = @'
 '@
 
 # =============================================================================
-# PETRA OMNITOOL v4.0 - POST-INSTALL & SCRIPT ENGINE (100% PURE ASCII)
+# PETRA - POST-INSTALL & SCRIPT ENGINE (100% PURE ASCII)
 # =============================================================================
 
 [Net.ServicePointManager]::SecurityProtocol = [Net.SecurityProtocolType]::Tls12
@@ -5171,73 +5177,119 @@ function Start-IconPreloader {
     }
     if ($urls.Count -eq 0) { $sync.IconDownloadsReady = $true; return }
 
+    # Onbellek bosken ilk acilisin dakikalarca bos gorunmemesi icin indirmeler
+    # paralel yapilir ve tamamlanan her ikon arayuze aninda yansitilir.
+    # (Timer tarafi $sync.IconDownloadLog.Count uzerinden ilerlemeyi izler.)
+    $sync.IconDownloadLog = [System.Collections.ArrayList]::Synchronized((New-Object System.Collections.ArrayList))
     try {
-        $rs = [runspacefactory]::CreateRunspace()
-        $rs.ApartmentState = "MTA"
-        $rs.ThreadOptions = "ReuseThread"
-        $rs.Open()
-    } catch {
-        # Ikon onbellegi acilamazsa uygulama yer tutucu harflerle calismaya devam eder.
-        $sync.IconDownloadsReady = $true
-        return
-    }
-    $rs.SessionStateProxy.SetVariable("sync", $sync)
-    $rs.SessionStateProxy.SetVariable("IconUrls", $urls.ToArray())
-    $rs.SessionStateProxy.SetVariable("IconDir", $script:IconCacheDir)
+        [Net.ServicePointManager]::SecurityProtocol = [Net.SecurityProtocolType]::Tls12
+        # Varsayilan 2 baglanti siniri paralel indirmeyi kisitlar.
+        [Net.ServicePointManager]::DefaultConnectionLimit = 12
+    } catch {}
 
-    $ps = [powershell]::Create()
-    $ps.Runspace = $rs
-    [void]$ps.AddScript({
+    $urlArray = $urls.ToArray()
+    $sync.IconDownloadTotal = $urlArray.Count
+    $workerCount = [Math]::Min(8, [Math]::Max(1, $urlArray.Count))
+    $sync.IconCountdown = New-Object System.Threading.CountdownEvent($workerCount)
+
+    $downloadBlock = {
+        $wc = $null
+        try {
+            $wc = New-Object System.Net.WebClient
+            $wc.Headers.Add("User-Agent", "Mozilla/5.0 (Windows NT 10.0; Win64; x64)")
+        } catch { $wc = $null }
+
         foreach ($u in $IconUrls) {
             try {
                 $hash = [System.BitConverter]::ToString([System.Security.Cryptography.MD5]::Create().ComputeHash([System.Text.Encoding]::UTF8.GetBytes($u))).Replace("-", "")
                 $file = Join-Path $IconDir "$hash.png"
                 if ((Test-Path $file) -and ((Get-Item $file).Length -gt 0)) { continue }
-                $wc = New-Object System.Net.WebClient
-                try {
-                    $wc.Headers.Add("User-Agent", "Mozilla/5.0")
-                    $bytes = $wc.DownloadData($u)
-                    if ($bytes -and $bytes.Length -gt 100) {
-                        [System.IO.File]::WriteAllBytes($file, $bytes)
+
+                if ($null -eq $wc) {
+                    $wc = New-Object System.Net.WebClient
+                    $wc.Headers.Add("User-Agent", "Mozilla/5.0 (Windows NT 10.0; Win64; x64)")
+                }
+                $bytes = $wc.DownloadData($u)
+                if ($bytes -and $bytes.Length -gt 100) {
+                    # Once gecici dosyaya yaz, sonra tek adimda tasi: UI thread'i
+                    # yarim yazilmis bir PNG'yi okuyup kalici olarak basarisiz
+                    # saymasin.
+                    $tmpFile = "$file.$PID.$([System.Threading.Thread]::CurrentThread.ManagedThreadId).tmp"
+                    try {
+                        [System.IO.File]::WriteAllBytes($tmpFile, $bytes)
+                        [System.IO.File]::Move($tmpFile, $file)
                         $sync.IconFailures.Remove($u)
-                    } else {
-                        $sync.IconFailures[$u] = $true
+                    } catch {
+                        try { if (Test-Path $tmpFile) { Remove-Item $tmpFile -Force -ErrorAction SilentlyContinue } } catch {}
+                        if (Test-Path $file) { $sync.IconFailures.Remove($u) } else { $sync.IconFailures[$u] = $true }
                     }
-                } finally {
-                    $wc.Dispose()
+                } else {
+                    $sync.IconFailures[$u] = $true
                 }
             } catch {
                 $sync.IconFailures[$u] = $true
+            } finally {
+                # Bu URL denendi; UI timer'i bu sayac artisini gorup
+                # yeni inen ikonlari beklemeden ekrana tasir.
+                try { [void]$sync.IconDownloadLog.Add($u) } catch {}
             }
         }
-        # UI thread'ini Dispatcher.Invoke ile bloklamadan sadece bayrak set edilir.
-        # Ana runspace'teki DispatcherTimer bayragi gorup ikonlari parca parca gunceller.
-        $sync.IconDownloadsReady = $true
-    })
-    try {
-        $null = $ps.BeginInvoke()
-    } catch {
-        $sync.IconDownloadsReady = $true
-        try { $rs.Close(); $rs.Dispose() } catch {}
-        try { $ps.Dispose() } catch {}
-        return
+
+        if ($null -ne $wc) {
+            try { $wc.Dispose() } catch {}
+        }
+        try {
+            [void]$sync.IconCountdown.Signal()
+            if ($sync.IconCountdown.IsSet) { $sync.IconDownloadsReady = $true }
+        } catch {}
     }
-    $null = Register-ObjectEvent -InputObject $ps -EventName InvocationStateChanged -Action {
-        if ($EventArgs.InvocationStateInfo.State -in @('Completed', 'Failed', 'Stopped')) {
-            try {
-                if ($Sender.Runspace) {
-                    $Sender.Runspace.Close()
-                    $Sender.Runspace.Dispose()
-                }
-                $Sender.Dispose()
-            } catch {}
-            Unregister-Event -SubscriptionId $EventSubscriber.SubscriptionId -ErrorAction SilentlyContinue
+
+    for ($w = 0; $w -lt $workerCount; $w++) {
+        $slice = New-Object System.Collections.Generic.List[string]
+        for ($i = $w; $i -lt $urlArray.Count; $i += $workerCount) {
+            $slice.Add($urlArray[$i])
+        }
+
+        $rs = $null
+        $ps = $null
+        try {
+            $rs = [runspacefactory]::CreateRunspace()
+            $rs.ApartmentState = "MTA"
+            $rs.ThreadOptions = "ReuseThread"
+            $rs.Open()
+            $rs.SessionStateProxy.SetVariable("sync", $sync)
+            $rs.SessionStateProxy.SetVariable("IconUrls", $slice.ToArray())
+            $rs.SessionStateProxy.SetVariable("IconDir", $script:IconCacheDir)
+
+            $ps = [powershell]::Create()
+            $ps.Runspace = $rs
+            [void]$ps.AddScript($downloadBlock)
+            $null = $ps.BeginInvoke()
+        } catch {
+            # Bir isci acilamazsa kalanlar devam eder; sayac yine de tamamlanmali.
+            try { [void]$sync.IconCountdown.Signal() } catch {}
+            try { if ($rs) { $rs.Close(); $rs.Dispose() } } catch {}
+            try { if ($ps) { $ps.Dispose() } } catch {}
+            continue
+        }
+
+        $null = Register-ObjectEvent -InputObject $ps -EventName InvocationStateChanged -Action {
+            if ($EventArgs.InvocationStateInfo.State -in @('Completed', 'Failed', 'Stopped')) {
+                try {
+                    if ($Sender.Runspace) {
+                        $Sender.Runspace.Close()
+                        $Sender.Runspace.Dispose()
+                    }
+                    $Sender.Dispose()
+                } catch {}
+                Unregister-Event -SubscriptionId $EventSubscriber.SubscriptionId -ErrorAction SilentlyContinue
+            }
         }
     }
 }
 
 # =============================================================================
-# PETRA OMNITOOL v4.0 - ORANGE CONSOLE BANNER (PURE ASCII / 90 KOLON)
+# PETRA - ORANGE CONSOLE BANNER (PURE ASCII / 90 KOLON)
 # =============================================================================
 
 function Show-ModernHeader {
@@ -5264,10 +5316,10 @@ function Show-ModernHeader {
     Write-Host (Decode-U "  ${C_Orange}\u2502${Reset}${C_LightO}   \u255A\u2550\u255D     \u255A\u2550\u2550\u2550\u2550\u2550\u2550\u255D   \u255A\u2550\u255D   \u255A\u2550\u255D  \u255A\u2550\u255D\u255A\u2550\u255D  \u255A\u2550\u255D  ${C_Orange}\u2502${Reset}  ${C_Gray}by Umut Evran${Reset}                          ${C_Orange}\u2502${Reset}")
     Write-Host (Decode-U "  ${C_Orange}\u2502${Reset}    ${C_Gray}Post-Install & Script Automation Engine                                             ${C_Orange}\u2502${Reset}")
     Write-Host (Decode-U "  ${C_Orange}${Mid}${Reset}")
-    Write-Host (Decode-U ("  ${C_Orange}\u2502${Reset}   ${C_Green}\u26A1${Reset} ${C_White}Petra Haz\u0131r${Reset}${C_Gray}  |  ${Reset}${C_White}Pure ASCII UI${Reset}${C_Gray}  |  ${Reset}${C_White}Runspace Threading Aktif${Reset}" + (" " * 25) + "${C_Orange}\u2502${Reset}"))
+    Write-Host (Decode-U ("  ${C_Orange}\u2502${Reset}   ${C_Green}\u26A1${Reset} ${C_White}PETRA Haz\u0131r${Reset}${C_Gray}  |  ${Reset}${C_White}Pure ASCII UI${Reset}${C_Gray}  |  ${Reset}${C_White}Runspace Threading Aktif${Reset}" + (" " * 25) + "${C_Orange}\u2502${Reset}"))
     Write-Host (Decode-U "  ${C_Orange}${Bot}${Reset}")
     Write-Host ""
-    try { $Host.UI.RawUI.WindowTitle = "Petra OmniTool v4.0 - Post-Install & Script Engine" } catch {}
+    try { $Host.UI.RawUI.WindowTitle = "PETRA" } catch {}
 }
 Show-ModernHeader
 
@@ -5440,11 +5492,11 @@ $script:Themes["DeepOcean"] = @'
 }
 '@ | ConvertFrom-Json
 
-# --- TEMA TERCIHI KALICILIGI (%LOCALAPPDATA%\PetraOmniTool\settings.json) ---
+# --- TEMA TERCIHI KALICILIGI (%LOCALAPPDATA%\PETRA\settings.json) ---
 function Get-PetraSettingsDir {
     $base = $env:LOCALAPPDATA
     if ([string]::IsNullOrWhiteSpace($base)) { $base = $env:TEMP }
-    return (Join-Path $base "PetraOmniTool")
+    return (Join-Path $base "PETRA")
 }
 
 function Get-PetraSettingsPath {
@@ -5454,6 +5506,9 @@ function Get-PetraSettingsPath {
 function Read-PetraSettings {
     try {
         $path = Get-PetraSettingsPath
+        if (-not (Test-Path -LiteralPath $path)) {
+            $path = Join-Path (Split-Path (Get-PetraSettingsDir) -Parent) "PetraOmniTool\settings.json"
+        }
         if (Test-Path -LiteralPath $path) {
             $raw = [System.IO.File]::ReadAllText($path, [System.Text.Encoding]::UTF8)
             if (-not [string]::IsNullOrWhiteSpace($raw)) { return ($raw | ConvertFrom-Json) }
@@ -5963,7 +6018,7 @@ $script:BtnClearBloat         = $script:window.FindName("BtnClearBloat")
 $script:BtnReinstallBloatware = $script:window.FindName("BtnReinstallBloatware")
 $script:BtnRemoveBloatware    = $script:window.FindName("BtnRemoveBloatware")
 
-# Sekme 5: Sistem Araclari & Petra Kontrolleri
+# Sekme 5: Sistem Araclari & PETRA Kontrolleri
 $script:BtnRunMAS              = $script:window.FindName("BtnRunMAS")
 $script:BtnCreateGodMode       = $script:window.FindName("BtnCreateGodMode")
 $script:BtnRunOOSU             = $script:window.FindName("BtnRunOOSU")
@@ -6033,7 +6088,7 @@ if (-not $script:LogColumn) {
 if ($script:TxtLog) { $script:TxtLog.Document.PagePadding = New-Object System.Windows.Thickness(0) }
 
 if ($script:BtnRunMAS) {
-    $script:BtnRunMAS.Content = Decode-U "\uD83D\uDD11 Petra Lisans ve Sistem Yonetim Araci (HWID / Ohook / KMS)"
+    $script:BtnRunMAS.Content = Decode-U "\uD83D\uDD11 PETRA Lisans ve Sistem Yonetim Araci (HWID / Ohook / KMS)"
 }
 
 $sync.TxtLog                = $script:TxtLog
@@ -6325,10 +6380,16 @@ $script:CategoryButtons   = @{}
 $script:ActiveCategory    = "ALL"
 $script:ActiveTab         = "Apps"
 $script:ActiveAppPresetIds = @()
+# Profil (preset) tarafindan secilenler ile kullanicinin elle sectigi ogeleri
+# ayirt eder. Profil degisiminde onceki profil secimleri kalkarken manuel
+# secimler korunur.
+$script:ManualAppSelections   = @{}
+$script:ManualTweakSelections = @{}
+$script:SuppressManualTracking = $false
 
 $script:TotalAppCount = 0
 foreach ($c in $script:AppCategories) {
-    $script:TotalAppCount += $c.Apps.Count
+    $script:TotalAppCount += @($c.Apps).Count
 }
 
 function Update-InstalledStripSelectionVisuals {
@@ -6345,7 +6406,7 @@ function Update-InstalledStripSelectionVisuals {
 }
 
 function Update-AllSelectionCounts {
-    $appCount = ($script:SelectedApps.Values | Where-Object { $_ -eq $true }).Count
+    $appCount = @($script:SelectedApps.Values | Where-Object { $_ -eq $true }).Count
     $script:TxtSelectedCount.Text = Decode-U "$appCount uygulama secildi"
 
     if ($script:CategoryButtons.ContainsKey("ALL")) {
@@ -6379,7 +6440,7 @@ function Update-AllSelectionCounts {
     foreach ($cat in $script:AppCategories) {
         $catName = $cat.Category
         if ($script:CategoryButtons.ContainsKey($catName)) {
-            $catTotal = $cat.Apps.Count
+            $catTotal = @($cat.Apps).Count
             $catSel = 0
             foreach ($a in $cat.Apps) {
                 if ($script:SelectedApps[$a.Id] -eq $true) { $catSel++ }
@@ -6394,9 +6455,9 @@ function Update-AllSelectionCounts {
 
     Update-InstalledStripSelectionVisuals
 
-    $tweakCount = ($script:TweakCheckboxes.Values | Where-Object { $_.IsChecked -eq $true }).Count
-    $featCount  = ($script:FeatureCheckboxes.Values | Where-Object { $_.IsChecked -eq $true }).Count
-    $bloatCount = ($script:BloatCheckboxes.Values | Where-Object { $_.IsChecked -eq $true }).Count
+    $tweakCount = @($script:TweakCheckboxes.Values | Where-Object { $_.IsChecked -eq $true }).Count
+    $featCount  = @($script:FeatureCheckboxes.Values | Where-Object { $_.IsChecked -eq $true }).Count
+    $bloatCount = @($script:BloatCheckboxes.Values | Where-Object { $_.IsChecked -eq $true }).Count
 
     $script:BtnNavApps.Content = if ($appCount -gt 0) {
         Decode-U "\uD83D\uDCE6 Uygulama Kurulumu ($appCount/$($script:TotalAppCount))"
@@ -6551,7 +6612,7 @@ function Initialize-CategoryPills {
         $cName = $cat.Category
         $btn = New-Object System.Windows.Controls.Button
         $btn.Style = $script:window.FindResource("CatPillStyle")
-        $btn.Content = "$cName ($($cat.Apps.Count))"
+        $btn.Content = "$cName ($(@($cat.Apps).Count))"
         $btn.Tag = $cName
         $btn.Add_Click({
             param($sender, $e)
@@ -6630,7 +6691,7 @@ function Render-InstalledStrip {
         $fbBorder.BorderThickness = New-Object System.Windows.Thickness(1)
         $fbBorder.CornerRadius = New-Object System.Windows.CornerRadius(6)
 
-        $cleanName = $app.Name.TrimStart('.')
+        $cleanName = ([string]$app.Name).TrimStart('.')
         $initChar = if ($cleanName.Length -gt 0) { $cleanName.Substring(0, 1).ToUpperInvariant() } else { "A" }
         $fbTxt = New-Object System.Windows.Controls.TextBlock
         $fbTxt.Text = $initChar
@@ -6692,6 +6753,8 @@ function Render-InstalledStrip {
             $pkgId = [string]$sender.Tag
             $newState = -not ($script:SelectedApps[$pkgId] -eq $true)
             $script:SelectedApps[$pkgId] = $newState
+            if ($newState) { $script:ManualAppSelections[$pkgId] = $true }
+            else { [void]$script:ManualAppSelections.Remove($pkgId) }
             if ($script:AllAppCheckboxes.ContainsKey($pkgId)) {
                 $script:AllAppCheckboxes[$pkgId].IsChecked = $newState
             }
@@ -6739,6 +6802,9 @@ function Render-Apps {
 function Build-AppsUI {
     $script:IconTargets = New-Object System.Collections.ArrayList
     $script:IconRefreshIndex = 0
+    $script:IconRefreshUpdates = 0
+    $script:IconRefreshDone = $false
+    $script:IconRefreshSeen = -1
     Render-InstalledStrip
     $script:MainStackPanel.Children.Clear()
     $script:AppCheckboxes.Clear()
@@ -6806,7 +6872,7 @@ function Build-AppsUI {
             $fallbackBorder.BorderThickness = New-Object System.Windows.Thickness(1)
             $fallbackBorder.CornerRadius = New-Object System.Windows.CornerRadius(6)
 
-            $cleanName = $app.Name.TrimStart('.')
+            $cleanName = ([string]$app.Name).TrimStart('.')
             $initialChar = if ($cleanName.Length -gt 0) { $cleanName.Substring(0, 1).ToUpperInvariant() } else { "A" }
             $fallbackText = New-Object System.Windows.Controls.TextBlock
             $fallbackText.Text = $initialChar
@@ -6879,14 +6945,18 @@ function Build-AppsUI {
 
             $cb.Add_Checked({
                 param($s, $e)
-                $script:SelectedApps[[string]$s.Tag] = $true
-                Update-AppCardVisual ([string]$s.Tag)
+                $appId = [string]$s.Tag
+                $script:SelectedApps[$appId] = $true
+                if (-not $script:SuppressManualTracking) { $script:ManualAppSelections[$appId] = $true }
+                Update-AppCardVisual $appId
                 Update-AllSelectionCounts
             })
             $cb.Add_Unchecked({
                 param($s, $e)
-                $script:SelectedApps[[string]$s.Tag] = $false
-                Update-AppCardVisual ([string]$s.Tag)
+                $appId = [string]$s.Tag
+                $script:SelectedApps[$appId] = $false
+                if (-not $script:SuppressManualTracking) { [void]$script:ManualAppSelections.Remove($appId) }
+                Update-AppCardVisual $appId
                 Update-AllSelectionCounts
             })
 
@@ -6974,9 +7044,12 @@ function Apply-AppFilter {
                 $visible = $false
             }
             if ($visible -and -not [string]::IsNullOrEmpty($query)) {
-                $visible = ($app.Name.ToLowerInvariant().Contains($query) -or
-                            $app.Id.ToLowerInvariant().Contains($query) -or
-                            $app.Description.ToLowerInvariant().Contains($query))
+                $appName = ([string]$app.Name).ToLowerInvariant()
+                $appId   = ([string]$app.Id).ToLowerInvariant()
+                $appDesc = ([string]$app.Description).ToLowerInvariant()
+                $visible = ($appName.Contains($query) -or
+                            $appId.Contains($query) -or
+                            $appDesc.Contains($query))
             }
             $card.Visibility = if ($visible) { "Visible" } else { "Collapsed" }
             if ($visible) {
@@ -7016,12 +7089,23 @@ function Update-InstalledCardVisuals {
 $sync.RenderRequested = $false
 
 # Ikonlari tek seferde degil, kucuk partiler halinde guncelle (UI donmasini engeller).
-function Update-RenderedIcons([int]$BatchSize = 20) {
+# Imlec tum listeyi dongu halinde tarar; boylece indirme sirasi ne olursa olsun
+# hazir olan ikonlar beklemeden ekrana gelir.
+function Update-RenderedIcons([int]$BatchSize = 40) {
     $targets = $script:IconTargets
-    if ($null -eq $targets -or $script:IconRefreshIndex -ge $targets.Count) { return $true }
-    $end = [Math]::Min($script:IconRefreshIndex + $BatchSize, $targets.Count)
-    for ($i = $script:IconRefreshIndex; $i -lt $end; $i++) {
-        $t = $targets[$i]
+    if ($null -eq $targets -or $targets.Count -eq 0) { return $true }
+    $count = $targets.Count
+    $processed = 0
+    while ($processed -lt $BatchSize) {
+        if ($script:IconRefreshIndex -ge $count) {
+            # Tam bir tur bitti. Bu turda hicbir ikon gelmediyse is bitti.
+            if ($script:IconRefreshUpdates -eq 0) { return $true }
+            $script:IconRefreshUpdates = 0
+            $script:IconRefreshIndex = 0
+        }
+        $t = $targets[$script:IconRefreshIndex]
+        $script:IconRefreshIndex++
+        $processed++
         if ($null -eq $t) { continue }
         if ($null -ne $t.Image.Source) { continue }
         $src = Get-CachedImageSource $t.Url
@@ -7029,13 +7113,16 @@ function Update-RenderedIcons([int]$BatchSize = 20) {
             $t.Image.Source = $src
             $t.Image.Visibility = "Visible"
             $t.Fallback.Visibility = "Collapsed"
+            $script:IconRefreshUpdates++
         }
     }
-    $script:IconRefreshIndex = $end
-    return ($script:IconRefreshIndex -ge $targets.Count)
+    return $false
 }
 
 $script:IconRefreshIndex = 0
+$script:IconRefreshUpdates = 0
+$script:IconRefreshSeen = -1
+$script:IconRefreshDone = $false
 $script:IconRefreshTimer = New-Object System.Windows.Threading.DispatcherTimer
 $script:IconRefreshTimer.Interval = [TimeSpan]::FromMilliseconds(100)
 $script:IconRefreshTimer.Add_Tick({
@@ -7072,9 +7159,25 @@ $script:IconRefreshTimer.Add_Tick({
         }
         return
     }
-    if (-not $sync.IconDownloadsReady) { return }
-    if ($script:IconRefreshIndex -lt $script:IconTargets.Count) {
-        [void](Update-RenderedIcons 20)
+    if ($script:IconRefreshDone) { return }
+
+    $iconProgress = 0
+    try { if ($sync.IconDownloadLog) { $iconProgress = [int]$sync.IconDownloadLog.Count } } catch {}
+    $iconReady = [bool]$sync.IconDownloadsReady
+    if (-not $iconReady -and $sync.IconCountdown) {
+        try { $iconReady = [bool]$sync.IconCountdown.IsSet } catch {}
+    }
+    $iconExpected = 0
+    try { $iconExpected = [int]$sync.IconDownloadTotal } catch {}
+    if (-not $iconReady -and $iconExpected -gt 0 -and $iconProgress -ge $iconExpected) { $iconReady = $true }
+
+    if ($iconReady) {
+        # Indirme bitti; kalan ikonlari arka arkaya partiler halinde uygula.
+        $script:IconRefreshDone = [bool](Update-RenderedIcons 24)
+    } elseif ($iconProgress -ne $script:IconRefreshSeen) {
+        # Indirme surerken tamamlanan her yeni ikonu beklemeden ekrana tasi.
+        $script:IconRefreshSeen = $iconProgress
+        [void](Update-RenderedIcons 24)
     }
 })
 $script:IconRefreshTimer.Start()
@@ -7104,6 +7207,7 @@ $script:BtnClearSearch.Add_Click({
             if ($cb.IsChecked -eq $true) { $cb.IsChecked = $false }
         }
         $script:SelectedApps.Clear()
+        $script:ManualAppSelections.Clear()
         $script:ActiveAppPresetIds = @()
         Update-AllSelectionCounts
     }
@@ -7153,30 +7257,43 @@ function Select-AppPreset([string[]]$ids, [string]$presetTitle) {
     $newSet = @{}
     foreach ($id in $newIds) { $newSet[$id] = $true }
 
-    # Onceki profilin ekledigi, yeni profilde olmayan secimleri kaldir.
     $removed = 0
-    foreach ($oldId in @($script:ActiveAppPresetIds)) {
-        if ($newSet.ContainsKey($oldId)) { continue }
-        if ($script:SelectedApps[$oldId] -eq $true) { $removed++ }
-        $script:SelectedApps[$oldId] = $false
-        if ($script:AllAppCheckboxes.ContainsKey($oldId)) {
-            $script:AllAppCheckboxes[$oldId].IsChecked = $false
-        }
-    }
-
-    # Yeni profilin uygulamalarini sec (manuel secimler korunur).
+    $kept = 0
     $added = 0
-    foreach ($id in $newIds) {
-        if ($script:SelectedApps[$id] -ne $true) { $added++ }
-        $script:SelectedApps[$id] = $true
-        if ($script:AllAppCheckboxes.ContainsKey($id)) {
-            $script:AllAppCheckboxes[$id].IsChecked = $true
+    $oldPreset = @($script:ActiveAppPresetIds)
+    $script:SuppressManualTracking = $true
+    try {
+        # Onceki profilin ekledigi, yeni profilde olmayan secimleri kaldir.
+        # Kullanicinin elle sectigi uygulamalar korunur.
+        foreach ($oldId in $oldPreset) {
+            if ($newSet.ContainsKey($oldId)) { continue }
+            if ($script:ManualAppSelections[$oldId] -eq $true) {
+                if ($script:SelectedApps[$oldId] -eq $true) { $kept++ }
+                continue
+            }
+            if ($script:SelectedApps[$oldId] -eq $true) { $removed++ }
+            $script:SelectedApps[$oldId] = $false
+            if ($script:AllAppCheckboxes.ContainsKey($oldId)) {
+                $script:AllAppCheckboxes[$oldId].IsChecked = $false
+            }
         }
+
+        # Yeni profilin uygulamalarini sec.
+        foreach ($id in $newIds) {
+            if ($script:SelectedApps[$id] -ne $true) { $added++ }
+            $script:SelectedApps[$id] = $true
+            if ($script:AllAppCheckboxes.ContainsKey($id)) {
+                $script:AllAppCheckboxes[$id].IsChecked = $true
+            }
+        }
+    } finally {
+        $script:SuppressManualTracking = $false
     }
     $script:ActiveAppPresetIds = $newIds
     Update-AllSelectionCounts
     Switch-Tab "Apps"
-    Write-UiLog (Decode-U "[+] $presetTitle uygulandi (+$added eklendi, -$removed cikarildi; manuel secimler korundu).")
+    $keptNote = if ($kept -gt 0) { ", $kept manuel secim korundu" } else { "" }
+    Write-UiLog (Decode-U "[+] $presetTitle uygulandi (+$added eklendi, -$removed cikarildi$keptNote).")
 }
 
 $script:BtnPresetUmut.Add_Click({
@@ -7222,12 +7339,20 @@ $script:BtnPresetStandard.Add_Click({
 })
 
 $script:BtnClearSelection.Add_Click({
-    foreach ($cb in $script:AllAppCheckboxes.Values) { $cb.IsChecked = $false }
-    foreach ($cb in $script:TweakCheckboxes.Values) { $cb.IsChecked = $false }
-    foreach ($cb in $script:FeatureCheckboxes.Values) { $cb.IsChecked = $false }
-    foreach ($cb in $script:BloatCheckboxes.Values) { $cb.IsChecked = $false }
-    # Unchecked isleyicileri secimi tekrar false olarak ekledigi icin en sona birak.
-    $script:SelectedApps.Clear()
+    $script:SuppressManualTracking = $true
+    try {
+        foreach ($cb in $script:AllAppCheckboxes.Values) { $cb.IsChecked = $false }
+        foreach ($cb in $script:TweakCheckboxes.Values) { $cb.IsChecked = $false }
+        foreach ($cb in $script:FeatureCheckboxes.Values) { $cb.IsChecked = $false }
+        foreach ($cb in $script:BloatCheckboxes.Values) { $cb.IsChecked = $false }
+        # Unchecked isleyicileri secimi tekrar false olarak ekledigi icin en sona birak.
+        $script:SelectedApps.Clear()
+    } finally {
+        $script:SuppressManualTracking = $false
+    }
+    $script:ManualAppSelections.Clear()
+    $script:ManualTweakSelections.Clear()
+    $script:ActiveAppPresetIds = @()
     Update-AllSelectionCounts
     Write-UiLog (Decode-U "[i] Tum menulerdeki secimler temizlendi.")
 })
@@ -7275,12 +7400,13 @@ $script:BtnInstall.Add_Click({
             } else {
                 winget install --id $item.Id -e --silent --accept-package-agreements --accept-source-agreements
             }
-            if ($LASTEXITCODE -eq 0) {
+            $code = $LASTEXITCODE
+            if ($code -eq 0) {
                 $sync.InstalledApps[$item.Id] = $true
                 Log-Bg ("[OK] Kuruldu: " + $item.Name)
             } else {
                 $failCount++
-                Log-Bg ("[!] Uyari/Cikis Kodu ($LASTEXITCODE): " + $item.Name)
+                Log-Bg ("[!] Uyari/Cikis Kodu ($code): " + $item.Name)
             }
         }
         if ($failCount -eq 0) {
@@ -7311,7 +7437,7 @@ $script:BtnUninstall.Add_Click({
             Status-Bg ("Kaldiriliyor ($idx/$total): " + $item.Name) $pct
             Log-Bg ("[-] Kaldiriliyor ($idx/$total): " + $item.Name + " [" + $item.Id + "]")
             if (Test-StoreProductId $item.Id) {
-                winget uninstall --id $item.Id --silent --accept-source-agreements
+                winget uninstall --id $item.Id --source msstore --silent --accept-source-agreements
             } else {
                 winget uninstall --id $item.Id -e --silent --accept-source-agreements
             }
@@ -7459,12 +7585,16 @@ function Render-Tweaks {
             $cb.FontSize = 12.5
             $cb.Add_Checked({
                 param($s, $e)
-                Update-SelectionCardVisual $script:TweakCards[[string]$s.Tag.Id] $true
+                $tweakId = [string]$s.Tag.Id
+                if (-not $script:SuppressManualTracking) { $script:ManualTweakSelections[$tweakId] = $true }
+                Update-SelectionCardVisual $script:TweakCards[$tweakId] $true
                 Update-AllSelectionCounts
             })
             $cb.Add_Unchecked({
                 param($s, $e)
-                Update-SelectionCardVisual $script:TweakCards[[string]$s.Tag.Id] $false
+                $tweakId = [string]$s.Tag.Id
+                if (-not $script:SuppressManualTracking) { [void]$script:ManualTweakSelections.Remove($tweakId) }
+                Update-SelectionCardVisual $script:TweakCards[$tweakId] $false
                 Update-AllSelectionCounts
             })
 
@@ -7498,11 +7628,17 @@ function Render-Tweaks {
 
 $script:BtnSelectRecTweaks.Add_Click({
     $added = 0
-    foreach ($cb in $script:TweakCheckboxes.Values) {
-        if ($cb.Tag.Recommended -eq $true -and $cb.IsChecked -ne $true) {
-            $cb.IsChecked = $true
-            $added++
+    $script:SuppressManualTracking = $true
+    try {
+        foreach ($cb in $script:TweakCheckboxes.Values) {
+            if ($cb.Tag.Recommended -eq $true -and $cb.IsChecked -ne $true) {
+                $cb.IsChecked = $true
+                $script:ManualTweakSelections[[string]$cb.Tag.Id] = $true
+                $added++
+            }
         }
+    } finally {
+        $script:SuppressManualTracking = $false
     }
     Update-AllSelectionCounts
     if ($added -gt 0) {
@@ -7515,28 +7651,46 @@ $script:BtnSelectRecTweaks.Add_Click({
 function Select-TweakPreset([string]$presetName) {
     $removed = 0
     $added = 0
-    foreach ($cb in $script:TweakCheckboxes.Values) {
-        $presets = @($cb.Tag.Preset | Where-Object { -not [string]::IsNullOrWhiteSpace([string]$_) })
-        if ($presets.Count -eq 0) { continue }   # Profil disi (manuel) tweak korunur
-        $belongs = ($presets -contains $presetName)
-        if (-not $belongs) {
-            # Onceki profilin ekledigi secimleri kaldir; boylece profiller
-            # arasinda gecerken Temizle'ye basmak gerekmez.
-            if ($cb.IsChecked -eq $true) { $cb.IsChecked = $false; $removed++ }
-        } elseif ($cb.IsChecked -ne $true) {
-            $cb.IsChecked = $true
-            $added++
+    $kept = 0
+    $script:SuppressManualTracking = $true
+    try {
+        foreach ($cb in $script:TweakCheckboxes.Values) {
+            $tweakId = [string]$cb.Tag.Id
+            $presets = @($cb.Tag.Preset | Where-Object { -not [string]::IsNullOrWhiteSpace([string]$_) })
+            if ($presets.Count -eq 0) { continue }   # Profil disi (manuel) tweak korunur
+            $belongs = ($presets -contains $presetName)
+            if (-not $belongs) {
+                # Kullanicinin elle sectigi tweak'i koru; yalnizca onceki
+                # profilin otomatik secimlerini kaldir.
+                if ($script:ManualTweakSelections[$tweakId] -eq $true) {
+                    if ($cb.IsChecked -eq $true) { $kept++ }
+                    continue
+                }
+                if ($cb.IsChecked -eq $true) { $cb.IsChecked = $false; $removed++ }
+            } elseif ($cb.IsChecked -ne $true) {
+                $cb.IsChecked = $true
+                $added++
+            }
         }
+    } finally {
+        $script:SuppressManualTracking = $false
     }
     Update-AllSelectionCounts
-    Write-UiLog (Decode-U "[+] WinUtil '$presetName' profil secimi uygulandi (+$added eklendi, -$removed cikarildi).")
+    $keptNote = if ($kept -gt 0) { ", $kept manuel secim korundu" } else { "" }
+    Write-UiLog (Decode-U "[+] WinUtil '$presetName' profil secimi uygulandi (+$added eklendi, -$removed cikarildi$keptNote).")
 }
 
 $script:BtnTweakPresetStandard.Add_Click({ Select-TweakPreset "Standard" })
 $script:BtnTweakPresetMinimal.Add_Click({ Select-TweakPreset "Minimal" })
 $script:BtnTweakPresetAdvanced.Add_Click({ Select-TweakPreset "Advanced" })
 $script:BtnClearTweaks.Add_Click({
-    foreach ($cb in $script:TweakCheckboxes.Values) { $cb.IsChecked = $false }
+    $script:SuppressManualTracking = $true
+    try {
+        foreach ($cb in $script:TweakCheckboxes.Values) { $cb.IsChecked = $false }
+    } finally {
+        $script:SuppressManualTracking = $false
+    }
+    $script:ManualTweakSelections.Clear()
     Update-AllSelectionCounts
 })
 
@@ -7544,7 +7698,7 @@ function Confirm-Action([string]$message) {
     $result = [System.Windows.MessageBox]::Show(
         $script:window,
         $message,
-        "Petra OmniTool - Onay",
+        "PETRA - Onay",
         [System.Windows.MessageBoxButton]::YesNo,
         [System.Windows.MessageBoxImage]::Warning
     )
@@ -7590,7 +7744,7 @@ function Invoke-SelectedTweaks([bool]$UndoMode) {
                         Enable-ComputerRestore -Drive "$env:SystemDrive\" -ErrorAction SilentlyContinue
                         Set-RegSafe "HKLM:\SOFTWARE\Microsoft\Windows NT\CurrentVersion\SystemRestore" "SystemRestorePointCreationFrequency" "DWord" 0
                         try {
-                            Checkpoint-Computer -Description "PetraOmniTool_RestorePoint" -RestorePointType "MODIFY_SETTINGS" -ErrorAction Stop
+                            Checkpoint-Computer -Description "PETRA_RestorePoint" -RestorePointType "MODIFY_SETTINGS" -ErrorAction Stop
                             Log-Bg "[OK] Geri yukleme noktasi olusturuldu."
                         } catch {
                             Log-Bg ("[!] Geri yukleme noktasi olusturulamadi: " + $_.Exception.Message)
@@ -8320,7 +8474,7 @@ $script:BtnDisableFeatures.Add_Click({
         Write-UiLog (Decode-U "[!] Devre disi birakilacak en az 1 Windows ozelligi secin.")
         return
     }
-    $msg = "$($sel.Count) Windows ozelligi devre disi birakilacak. Bu islem bazi uygulamalari/ozellikleri kullanilamaz hale getirebilir ve yeniden baslatma gerektirebilir.`n`nDevam etmek istiyor musunuz?"
+    $msg = "$($sel.Count) Windows ozelligi devre disi birakilacak. Ek bagimliliklar korunacak. Bu islem bazi uygulamalari/ozellikleri kullanilamaz hale getirebilir ve yeniden baslatma gerektirebilir.`n`nDevam etmek istiyor musunuz?"
     if (-not (Confirm-Action $msg)) { return }
     Start-BackgroundTask "Windows Ozellikleri kapatiliyor..." @{ Items = $sel } {
         param($p)
@@ -8330,6 +8484,7 @@ $script:BtnDisableFeatures.Add_Click({
             Log-Bg ("[-] DISM Devre Disi Birakiliyor: " + $f.Feature)
             try {
                 Disable-WindowsOptionalFeature -Online -FeatureName $f.Feature -NoRestart -ErrorAction Stop | Out-Null
+                # Shared dependencies may still be used by other applications.
                 $okCount++
                 Log-Bg ("[OK] Devre disi birakildi: " + $f.Feature)
             } catch {
@@ -8521,26 +8676,114 @@ $script:BtnRemoveBloatware.Add_Click({
     if (-not (Confirm-Action $msg)) { return }
     Start-BackgroundTask "Secili Bloatware paketleri kaldiriliyor..." @{ Items = $sel } {
         param($p)
+        $items = @($p.Items)
         $okCount = 0
         $absentCount = 0
         $failCount = 0
-        foreach ($item in $p.Items) {
-            $present = @(Get-AppxPackage -AllUsers $item.Pkg -ErrorAction SilentlyContinue)
-            if ($present.Count -eq 0) {
+        foreach ($item in $items) {
+            # -AllUsers sorgusu yonetici gerektirir; yetki yoksa tum gorevi
+            # dusurmek yerine sadece bu paketi atla ve anlasilir mesaj yaz.
+            $present = @()
+            $allUsersOk = $true
+            try {
+                $present = @(Get-AppxPackage -AllUsers -Name $item.Pkg -ErrorAction Stop)
+            } catch {
+                $allUsersOk = $false
+            }
+            $currentUserPkgs = @()
+            try {
+                $currentUserPkgs = @(Get-AppxPackage -Name $item.Pkg -ErrorAction Stop)
+            } catch {
+                $currentUserPkgs = @()
+            }
+
+            if (-not $allUsersOk -and $currentUserPkgs.Count -eq 0) {
+                $failCount++
+                Log-Bg ("[!] Paket durumu okunamadi (yonetici yetkisi gerekli): " + (Decode-Bg $item.Name))
+                continue
+            }
+            if ($present.Count -eq 0 -and $currentUserPkgs.Count -eq 0) {
                 $absentCount++
                 Log-Bg ("[i] Zaten kurulu degil: " + (Decode-Bg $item.Name))
                 continue
             }
             Log-Bg ("[-] UWP Kaldiriliyor: " + (Decode-Bg $item.Name))
-            Get-AppxPackage -AllUsers $item.Pkg -ErrorAction SilentlyContinue | Remove-AppxPackage -AllUsers -ErrorAction SilentlyContinue
-            Get-AppxProvisionedPackage -Online -ErrorAction SilentlyContinue | Where-Object { $_.DisplayName -like $item.Pkg } | Remove-AppxProvisionedPackage -Online -ErrorAction SilentlyContinue | Out-Null
-            $remaining = @(Get-AppxPackage -AllUsers $item.Pkg -ErrorAction SilentlyContinue)
+            $lastError = ""
+            $removedAny = $false
+
+            # 1) Once gecerli kullanicinin kaydi. 0x80070002 hatasinin en sik nedeni:
+            #    paket baska bir kullanici icin kayitli gorunur ama dosyalari yoktur.
+            foreach ($pkg in $currentUserPkgs) {
+                try {
+                    Remove-AppxPackage -Package $pkg.PackageFullName -ErrorAction Stop
+                    $removedAny = $true
+                } catch {
+                    if (-not $lastError) {
+                        # Exception.Message bazi dillerde yalnizca "Kaldirma basarisiz oldu"
+                        # der; HRESULT ve ic hata metni 0x80070002 teshisi icin gerekli.
+                        $errText = $_.Exception.ToString()
+                        try { $errText = ("0x{0:X8} " -f $_.Exception.HResult) + $errText } catch {}
+                        $lastError = $errText
+                    }
+                }
+            }
+
+            # 2) Tum kullanicilar icin kayitli kopyalar.
+            foreach ($pkg in $present) {
+                try {
+                    Remove-AppxPackage -Package $pkg.PackageFullName -AllUsers -ErrorAction Stop
+                    $removedAny = $true
+                } catch {
+                    if (-not $lastError) {
+                        $errText = $_.Exception.ToString()
+                        try { $errText = ("0x{0:X8} " -f $_.Exception.HResult) + $errText } catch {}
+                        $lastError = $errText
+                    }
+                }
+            }
+
+            # 3) Provisioned (yeni kullanicilara otomatik kurulacak) kopyayi da temizle.
+            $provs = @()
+            try {
+                $provs = @(Get-AppxProvisionedPackage -Online -ErrorAction Stop |
+                    Where-Object { $_.DisplayName -like $item.Pkg -or $_.PackageName -like $item.Pkg })
+            } catch {
+                $provs = @()
+            }
+            foreach ($prov in $provs) {
+                try {
+                    Remove-AppxProvisionedPackage -Online -PackageName $prov.PackageName -ErrorAction Stop | Out-Null
+                    $removedAny = $true
+                } catch {
+                    if (-not $lastError) {
+                        $errText = $_.Exception.ToString()
+                        try { $errText = ("0x{0:X8} " -f $_.Exception.HResult) + $errText } catch {}
+                        $lastError = $errText
+                    }
+                }
+            }
+
+            $remaining = @()
+            try {
+                $remaining = @(Get-AppxPackage -AllUsers -Name $item.Pkg -ErrorAction Stop)
+            } catch {
+                $remaining = @(Get-AppxPackage -Name $item.Pkg -ErrorAction SilentlyContinue)
+            }
             if ($remaining.Count -eq 0) {
                 $okCount++
                 Log-Bg ("[OK] Kaldirildi: " + (Decode-Bg $item.Name))
             } else {
                 $failCount++
-                Log-Bg ("[!] Kaldirilamadi veya kismen kaldi: " + (Decode-Bg $item.Name))
+                Log-Bg ("[!] Kaldirilamadi: " + (Decode-Bg $item.Name))
+                if ($lastError) {
+                    $shortErr = @($lastError -split "\r?\n")[0]
+                    Log-Bg ("    Neden: " + $shortErr)
+                }
+                if ($currentUserPkgs.Count -eq 0) {
+                    Log-Bg ("[i] Bu paket yalnizca baska kullanici(lar) icin kayitli; sizin hesabinizda zaten kurulu degil. Kaldirmak icin o kullanici hesabiyla giris yapin veya Ayarlar > Uygulamalar uzerinden kaldirin.")
+                } elseif ($lastError -match '0x80070002|0x80073CFA|0x80073CF9|0x80073D02') {
+                    Log-Bg ("[i] Paket kayit dosyalari eksik/bozuk gorunuyor. Ayarlar > Uygulamalar > Yuklu uygulamalar uzerinden kaldirin; surerse 'DISM /Online /Cleanup-Image /RestoreHealth' calistirin.")
+                }
             }
         }
         if ($failCount -eq 0) {
@@ -8571,7 +8814,7 @@ $script:BtnReinstallBloatware.Add_Click({
         }
         $okCount = 0
         $failCount = 0
-        foreach ($item in $p.Items) {
+        foreach ($item in @($p.Items)) {
             Log-Bg ("[+] Yeniden Kuruluyor: " + (Decode-Bg $item.Name))
             winget install --id $item.StoreId --source msstore --silent --accept-package-agreements --accept-source-agreements
             if ($LASTEXITCODE -eq 0) {
@@ -8596,7 +8839,7 @@ $script:BtnRestorePoint.Add_Click({
         Enable-ComputerRestore -Drive "$env:SystemDrive\" -ErrorAction SilentlyContinue
         Set-RegSafe "HKLM:\SOFTWARE\Microsoft\Windows NT\CurrentVersion\SystemRestore" "SystemRestorePointCreationFrequency" "DWord" 0
         try {
-            Checkpoint-Computer -Description "PetraOmniTool_ManualRestore" -RestorePointType "MODIFY_SETTINGS" -ErrorAction Stop
+            Checkpoint-Computer -Description "PETRA_ManualRestore" -RestorePointType "MODIFY_SETTINGS" -ErrorAction Stop
             Log-Bg "[OK] Sistem Geri Yukleme Noktasi olusturuldu."
         } catch {
             Log-Bg ("[!] Geri yukleme noktasi olusturulamadi: " + $_.Exception.Message)
@@ -8606,11 +8849,11 @@ $script:BtnRestorePoint.Add_Click({
 })
 
 $script:BtnRunMAS.Add_Click({
-    Write-UiLog (Decode-U "[*] Petra Lisans ve Sistem Yonetim Araci baslatiliyor...")
+    Write-UiLog (Decode-U "[*] PETRA Lisans ve Sistem Yonetim Araci baslatiliyor...")
     try {
         $uetCmdPath = Join-Path $env:TEMP "UET_Tool.cmd"
-        $rawCmd = if ($sync.MasScript -and $sync.MasScript.Length -gt 100) {
-            Decode-U $sync.MasScript
+        $rawCmd = if ($sync.AioScript -and $sync.AioScript.Length -gt 100) {
+            Decode-U $sync.AioScript
         } else {
             ""
         }
@@ -8621,9 +8864,9 @@ $script:BtnRunMAS.Add_Click({
         $normalizedCmd = ($rawCmd -replace "\r?\n", "`r`n").Trim() + "`r`n"
         [System.IO.File]::WriteAllText($uetCmdPath, $normalizedCmd, [System.Text.Encoding]::ASCII)
         Start-Process -FilePath "cmd.exe" -ArgumentList "/c `"`"$uetCmdPath`"`"" -WorkingDirectory $env:TEMP
-        Write-UiLog (Decode-U "[OK] Petra lisans araci yeni konsol penceresinde baslatildi.")
+        Write-UiLog (Decode-U "[OK] PETRA lisans araci yeni konsol penceresinde baslatildi.")
     } catch {
-        Write-UiLog ("[HATA] Petra lisans araci baslatilamadi: " + $_.Exception.Message)
+        Write-UiLog ("[HATA] PETRA lisans araci baslatilamadi: " + $_.Exception.Message)
     }
 })
 
@@ -8648,8 +8891,15 @@ $script:BtnRunOOSU.Add_Click({
         try {
             Invoke-WebRequest -Uri "https://dl5.oo-software.com/files/ooshutup10/OOSU10.exe" -OutFile $ooPath -UseBasicParsing -ErrorAction Stop
             if (!(Test-Path $ooPath) -or (Get-Item $ooPath).Length -lt 100KB) { throw "Indirilen dosya dogrulanamadi." }
+            $sig = Get-AuthenticodeSignature -LiteralPath $ooPath -ErrorAction Stop
+            if ($sig.Status -ne [System.Management.Automation.SignatureStatus]::Valid) {
+                throw "Dijital imza gecersiz ($($sig.Status)). Indirme engellendi."
+            }
+            if (-not $sig.SignerCertificate -or $sig.SignerCertificate.Subject -notmatch 'O&O') {
+                throw "Beklenmeyen imza sahibi: $($sig.SignerCertificate.Subject). Indirme engellendi."
+            }
             Start-Process $ooPath
-            Log-Bg "[OK] O&O ShutUp10++ acildi."
+            Log-Bg "[OK] O&O ShutUp10++ acildi (imza dogrulandi)."
         } catch {
             Log-Bg ("[!] O&O ShutUp10++ baslatilamadi: " + $_.Exception.Message)
         }
@@ -8744,8 +8994,15 @@ $script:BtnRunAutologon.Add_Click({
         try {
             Invoke-WebRequest -Uri "https://live.sysinternals.com/Autologon64.exe" -OutFile $alPath -UseBasicParsing -ErrorAction Stop
             if (!(Test-Path $alPath) -or (Get-Item $alPath).Length -lt 50KB) { throw "Indirilen dosya dogrulanamadi." }
+            $sig = Get-AuthenticodeSignature -LiteralPath $alPath -ErrorAction Stop
+            if ($sig.Status -ne [System.Management.Automation.SignatureStatus]::Valid) {
+                throw "Dijital imza gecersiz ($($sig.Status)). Indirme engellendi."
+            }
+            if (-not $sig.SignerCertificate -or $sig.SignerCertificate.Subject -notmatch 'Microsoft') {
+                throw "Beklenmeyen imza sahibi: $($sig.SignerCertificate.Subject). Indirme engellendi."
+            }
             Start-Process $alPath
-            Log-Bg "[OK] Sysinternals Autologon baslatildi."
+            Log-Bg "[OK] Sysinternals Autologon baslatildi (imza dogrulandi)."
         } catch {
             Log-Bg ("[!] Sysinternals Autologon baslatilamadi: " + $_.Exception.Message)
         }
@@ -8846,11 +9103,15 @@ function Import-PetraConfigFile([string]$path) {
         }
         foreach ($id in $validAppIds.Keys) {
             $script:SelectedApps[$id] = $true
+            $script:ManualAppSelections[$id] = $true
             if ($script:AllAppCheckboxes.ContainsKey($id)) { $script:AllAppCheckboxes[$id].IsChecked = $true }
         }
         foreach ($t in @($imp.Tweaks)) {
             $tKey = Get-OrdinalIgnoreCaseKey $script:TweakCheckboxes ([string]$t)
-            if ($tKey) { $script:TweakCheckboxes[$tKey].IsChecked = $true }
+            if ($tKey) {
+                $script:TweakCheckboxes[$tKey].IsChecked = $true
+                $script:ManualTweakSelections[$tKey] = $true
+            }
         }
         foreach ($f in @($imp.Features)) {
             $fKey = Get-OrdinalIgnoreCaseKey $script:FeatureCheckboxes ([string]$f)
@@ -8878,7 +9139,7 @@ function Import-PetraConfigFile([string]$path) {
 $script:BtnExportConfig.Add_Click({
     $dlg = New-Object Microsoft.Win32.SaveFileDialog
     $dlg.Filter = "JSON Config (*.json)|*.json"
-    $dlg.FileName = "PetraOmniTool_Config.json"
+    $dlg.FileName = "PETRA_Config.json"
     if ($dlg.ShowDialog() -eq $true) {
         try {
             [void](Export-PetraConfigToPath $dlg.FileName)
@@ -8901,28 +9162,39 @@ $script:BtnExportSysReport.Add_Click({
     $dlg.Filter = "Metin Dosyasi (*.txt)|*.txt"
     $dlg.FileName = "Sistem_Raporu.txt"
     if ($dlg.ShowDialog() -eq $true) {
-        $os  = Get-CimInstance Win32_OperatingSystem
-        $cpu = Get-CimInstance Win32_Processor | Select-Object -First 1
-        $gpu = Get-CimInstance Win32_VideoController | Select-Object -ExpandProperty Name
-        $rep = @(
-            "=== PETRA OMNITOOL v4.0 SISTEM RAPORU ===",
-            "Tarih: $(Get-Date)",
-            "Isletim Sistemi: $($os.Caption) ($($os.Version))",
-            "Islemci: $($cpu.Name)",
-            "Ekran Karti: $($gpu -join ', ')",
-            "Toplam RAM: $([math]::Round($os.TotalVisibleMemorySize / 1MB, 2)) GB"
-        ) -join "`r`n"
-        Set-Content -Path $dlg.FileName -Value $rep -Encoding UTF8
-        Write-UiLog ("[OK] Sistem raporu kaydedildi: " + $dlg.FileName)
+        try {
+            $os  = Get-CimInstance Win32_OperatingSystem -ErrorAction Stop
+            $cpu = Get-CimInstance Win32_Processor -ErrorAction Stop | Select-Object -First 1
+            $gpu = Get-CimInstance Win32_VideoController -ErrorAction SilentlyContinue | Select-Object -ExpandProperty Name
+            $rep = @(
+                "=== PETRA SISTEM RAPORU ===",
+                "Tarih: $(Get-Date)",
+                "Isletim Sistemi: $($os.Caption) ($($os.Version))",
+                "Islemci: $($cpu.Name)",
+                "Ekran Karti: $($gpu -join ', ')",
+                "Toplam RAM: $([math]::Round($os.TotalVisibleMemorySize / 1MB, 2)) GB"
+            ) -join "`r`n"
+            Set-Content -Path $dlg.FileName -Value $rep -Encoding UTF8
+            Write-UiLog ("[OK] Sistem raporu kaydedildi: " + $dlg.FileName)
+        } catch {
+            Write-UiLog ("[!] Sistem raporu olusturulamadi: " + $_.Exception.Message)
+        }
     }
 })
+
+if ($script:PetraHash -match '^[0-9A-F]{64}$') {
+    $script:TxtRemoteCmd.Text = '$b=(New-Object Net.WebClient).DownloadData("https://evrantool.evranumut.workers.dev"); if([BitConverter]::ToString([Security.Cryptography.SHA256]::Create().ComputeHash($b)).Replace("-","") -ne "HASH"){throw "PETRA SHA-256 hatasi"}; & ([scriptblock]::Create([Text.Encoding]::UTF8.GetString($b)))'.Replace('HASH',$script:PetraHash)
+} else {
+    $script:TxtRemoteCmd.Text = 'Yayin komutu icin derlenmis PETRA surumunu acin.'
+    $script:BtnCopyCmd.IsEnabled = $false
+}
 
 $script:BtnCopyCmd.Add_Click({
     try {
         if ($script:TxtRemoteCmd -and -not [string]::IsNullOrWhiteSpace($script:TxtRemoteCmd.Text)) {
             [System.Windows.Clipboard]::SetText($script:TxtRemoteCmd.Text)
         } else {
-            [System.Windows.Clipboard]::SetText("irm evrantool.evranumut.workers.dev | iex")
+            return
         }
         Write-UiLog (Decode-U "[OK] Uzaktan calistirma komutu panoya kopyalandi.")
     } catch {
@@ -8948,7 +9220,7 @@ function Save-PetraLogToFile([string]$path) {
 $script:BtnSaveLog.Add_Click({
     $dlg = New-Object Microsoft.Win32.SaveFileDialog
     $dlg.Filter = "Metin Dosyasi (*.txt)|*.txt|Tum Dosyalar (*.*)|*.*"
-    $dlg.FileName = "Petra_Log_" + (Get-Date -Format "yyyyMMdd_HHmmss") + ".txt"
+    $dlg.FileName = "PETRA_Log_" + (Get-Date -Format "yyyyMMdd_HHmmss") + ".txt"
     if ($dlg.ShowDialog() -eq $true) {
         if (Save-PetraLogToFile $dlg.FileName) {
             Write-UiLog ("[OK] Konsol kaydedildi: " + $dlg.FileName)
@@ -8981,7 +9253,8 @@ Render-Bloatware
 Update-AllSelectionCounts
 Initialize-ThemePopup
 
-Write-UiLog (Decode-U "[OK] Petra OmniTool v4.0 hazir. Toplam $($script:TotalAppCount) uygulama logolariyla yuklendi.")
+Write-UiLog (Decode-U "[OK] PETRA hazir. Toplam $($script:TotalAppCount) uygulama listelendi.")
+Write-UiLog (Decode-U "[i] Uygulama logolari arka planda yukleniyor; hazir oldukca kartlara eklenecek.")
 Write-UiLog (Decode-U ("[i] Aktif tema: " + $script:Theme.Name))
 if ($script:ThemeLoadedFromSettings) {
     Write-UiLog (Decode-U "[i] Kayitli tema tercihi yuklendi (settings.json).")

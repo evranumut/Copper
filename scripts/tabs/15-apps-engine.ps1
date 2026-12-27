@@ -41,12 +41,13 @@ $script:BtnInstall.Add_Click({
             } else {
                 winget install --id $item.Id -e --silent --accept-package-agreements --accept-source-agreements
             }
-            if ($LASTEXITCODE -eq 0) {
+            $code = $LASTEXITCODE
+            if ($code -eq 0) {
                 $sync.InstalledApps[$item.Id] = $true
                 Log-Bg ("[OK] Kuruldu: " + $item.Name)
             } else {
                 $failCount++
-                Log-Bg ("[!] Uyari/Cikis Kodu ($LASTEXITCODE): " + $item.Name)
+                Log-Bg ("[!] Uyari/Cikis Kodu ($code): " + $item.Name)
             }
         }
         if ($failCount -eq 0) {
@@ -77,7 +78,7 @@ $script:BtnUninstall.Add_Click({
             Status-Bg ("Kaldiriliyor ($idx/$total): " + $item.Name) $pct
             Log-Bg ("[-] Kaldiriliyor ($idx/$total): " + $item.Name + " [" + $item.Id + "]")
             if (Test-StoreProductId $item.Id) {
-                winget uninstall --id $item.Id --silent --accept-source-agreements
+                winget uninstall --id $item.Id --source msstore --silent --accept-source-agreements
             } else {
                 winget uninstall --id $item.Id -e --silent --accept-source-agreements
             }

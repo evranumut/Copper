@@ -1,7 +1,7 @@
 # =============================================================================
-# PETRA OMNITOOL - GELISTIRME YUKLEYICISI
+# PETRA - GELISTIRME YUKLEYICISI
 # Tek dosya yayin surumu icin: powershell -File compile.ps1
-# Bu dosya modulleri diskten dot-source eder; her degisiklikte 705 KB yeniden
+# Bu dosya modulleri diskten dot-source eder; her degisiklikte ~520 KB yeniden
 # derlemeye gerek kalmaz.
 # =============================================================================
 $ErrorActionPreference = "Continue"
@@ -32,8 +32,8 @@ $sync.TweaksConfig    = Read-PetraDevJson "config\tweaks.json"
 $sync.BloatwareConfig = Read-PetraDevJson "config\bloatware.json"
 $sync.Xaml            = [System.IO.File]::ReadAllText((Join-Path $script:PetraRoot "xaml\input.xaml"), [System.Text.Encoding]::UTF8)
 
-$masPath = Join-Path $script:PetraRoot "scripts\mas.aio.cmd"
-$sync.MasScript = if (Test-Path -LiteralPath $masPath) { [System.IO.File]::ReadAllText($masPath, [System.Text.Encoding]::UTF8) } else { "" }
+$masPath = Join-Path $script:PetraRoot "scripts\uet.pas.cmd"
+$sync.AioScript = if (Test-Path -LiteralPath $masPath) { [System.IO.File]::ReadAllText($masPath, [System.Text.Encoding]::UTF8) } else { "" }
 
 $logoPath = Join-Path $script:PetraRoot "assets\logo.ico"
 $sync.LogoBase64 = if (Test-Path -LiteralPath $logoPath) { [Convert]::ToBase64String([System.IO.File]::ReadAllBytes($logoPath)) } else { "" }

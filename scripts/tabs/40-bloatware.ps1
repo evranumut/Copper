@@ -88,26 +88,114 @@ $script:BtnRemoveBloatware.Add_Click({
     if (-not (Confirm-Action $msg)) { return }
     Start-BackgroundTask "Secili Bloatware paketleri kaldiriliyor..." @{ Items = $sel } {
         param($p)
+        $items = @($p.Items)
         $okCount = 0
         $absentCount = 0
         $failCount = 0
-        foreach ($item in $p.Items) {
-            $present = @(Get-AppxPackage -AllUsers $item.Pkg -ErrorAction SilentlyContinue)
-            if ($present.Count -eq 0) {
+        foreach ($item in $items) {
+            # -AllUsers sorgusu yonetici gerektirir; yetki yoksa tum gorevi
+            # dusurmek yerine sadece bu paketi atla ve anlasilir mesaj yaz.
+            $present = @()
+            $allUsersOk = $true
+            try {
+                $present = @(Get-AppxPackage -AllUsers -Name $item.Pkg -ErrorAction Stop)
+            } catch {
+                $allUsersOk = $false
+            }
+            $currentUserPkgs = @()
+            try {
+                $currentUserPkgs = @(Get-AppxPackage -Name $item.Pkg -ErrorAction Stop)
+            } catch {
+                $currentUserPkgs = @()
+            }
+
+            if (-not $allUsersOk -and $currentUserPkgs.Count -eq 0) {
+                $failCount++
+                Log-Bg ("[!] Paket durumu okunamadi (yonetici yetkisi gerekli): " + (Decode-Bg $item.Name))
+                continue
+            }
+            if ($present.Count -eq 0 -and $currentUserPkgs.Count -eq 0) {
                 $absentCount++
                 Log-Bg ("[i] Zaten kurulu degil: " + (Decode-Bg $item.Name))
                 continue
             }
             Log-Bg ("[-] UWP Kaldiriliyor: " + (Decode-Bg $item.Name))
-            Get-AppxPackage -AllUsers $item.Pkg -ErrorAction SilentlyContinue | Remove-AppxPackage -AllUsers -ErrorAction SilentlyContinue
-            Get-AppxProvisionedPackage -Online -ErrorAction SilentlyContinue | Where-Object { $_.DisplayName -like $item.Pkg } | Remove-AppxProvisionedPackage -Online -ErrorAction SilentlyContinue | Out-Null
-            $remaining = @(Get-AppxPackage -AllUsers $item.Pkg -ErrorAction SilentlyContinue)
+            $lastError = ""
+            $removedAny = $false
+
+            # 1) Once gecerli kullanicinin kaydi. 0x80070002 hatasinin en sik nedeni:
+            #    paket baska bir kullanici icin kayitli gorunur ama dosyalari yoktur.
+            foreach ($pkg in $currentUserPkgs) {
+                try {
+                    Remove-AppxPackage -Package $pkg.PackageFullName -ErrorAction Stop
+                    $removedAny = $true
+                } catch {
+                    if (-not $lastError) {
+                        # Exception.Message bazi dillerde yalnizca "Kaldirma basarisiz oldu"
+                        # der; HRESULT ve ic hata metni 0x80070002 teshisi icin gerekli.
+                        $errText = $_.Exception.ToString()
+                        try { $errText = ("0x{0:X8} " -f $_.Exception.HResult) + $errText } catch {}
+                        $lastError = $errText
+                    }
+                }
+            }
+
+            # 2) Tum kullanicilar icin kayitli kopyalar.
+            foreach ($pkg in $present) {
+                try {
+                    Remove-AppxPackage -Package $pkg.PackageFullName -AllUsers -ErrorAction Stop
+                    $removedAny = $true
+                } catch {
+                    if (-not $lastError) {
+                        $errText = $_.Exception.ToString()
+                        try { $errText = ("0x{0:X8} " -f $_.Exception.HResult) + $errText } catch {}
+                        $lastError = $errText
+                    }
+                }
+            }
+
+            # 3) Provisioned (yeni kullanicilara otomatik kurulacak) kopyayi da temizle.
+            $provs = @()
+            try {
+                $provs = @(Get-AppxProvisionedPackage -Online -ErrorAction Stop |
+                    Where-Object { $_.DisplayName -like $item.Pkg -or $_.PackageName -like $item.Pkg })
+            } catch {
+                $provs = @()
+            }
+            foreach ($prov in $provs) {
+                try {
+                    Remove-AppxProvisionedPackage -Online -PackageName $prov.PackageName -ErrorAction Stop | Out-Null
+                    $removedAny = $true
+                } catch {
+                    if (-not $lastError) {
+                        $errText = $_.Exception.ToString()
+                        try { $errText = ("0x{0:X8} " -f $_.Exception.HResult) + $errText } catch {}
+                        $lastError = $errText
+                    }
+                }
+            }
+
+            $remaining = @()
+            try {
+                $remaining = @(Get-AppxPackage -AllUsers -Name $item.Pkg -ErrorAction Stop)
+            } catch {
+                $remaining = @(Get-AppxPackage -Name $item.Pkg -ErrorAction SilentlyContinue)
+            }
             if ($remaining.Count -eq 0) {
                 $okCount++
                 Log-Bg ("[OK] Kaldirildi: " + (Decode-Bg $item.Name))
             } else {
                 $failCount++
-                Log-Bg ("[!] Kaldirilamadi veya kismen kaldi: " + (Decode-Bg $item.Name))
+                Log-Bg ("[!] Kaldirilamadi: " + (Decode-Bg $item.Name))
+                if ($lastError) {
+                    $shortErr = @($lastError -split "\r?\n")[0]
+                    Log-Bg ("    Neden: " + $shortErr)
+                }
+                if ($currentUserPkgs.Count -eq 0) {
+                    Log-Bg ("[i] Bu paket yalnizca baska kullanici(lar) icin kayitli; sizin hesabinizda zaten kurulu degil. Kaldirmak icin o kullanici hesabiyla giris yapin veya Ayarlar > Uygulamalar uzerinden kaldirin.")
+                } elseif ($lastError -match '0x80070002|0x80073CFA|0x80073CF9|0x80073D02') {
+                    Log-Bg ("[i] Paket kayit dosyalari eksik/bozuk gorunuyor. Ayarlar > Uygulamalar > Yuklu uygulamalar uzerinden kaldirin; surerse 'DISM /Online /Cleanup-Image /RestoreHealth' calistirin.")
+                }
             }
         }
         if ($failCount -eq 0) {
@@ -138,7 +226,7 @@ $script:BtnReinstallBloatware.Add_Click({
         }
         $okCount = 0
         $failCount = 0
-        foreach ($item in $p.Items) {
+        foreach ($item in @($p.Items)) {
             Log-Bg ("[+] Yeniden Kuruluyor: " + (Decode-Bg $item.Name))
             winget install --id $item.StoreId --source msstore --silent --accept-package-agreements --accept-source-agreements
             if ($LASTEXITCODE -eq 0) {
