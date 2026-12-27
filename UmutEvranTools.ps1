@@ -1,3 +1,4 @@
+& {
 # =============================================================================
 # PETRA (TEK DOSYA / UZAKTAN CALISTIRMA SURUMU)
 # Post-Install & Script Engine v4.0
@@ -10,12 +11,9 @@ $ErrorActionPreference = 'Continue'
 $isAdmin = ([Security.Principal.WindowsPrincipal][Security.Principal.WindowsIdentity]::GetCurrent()).IsInRole([Security.Principal.WindowsBuiltInRole]::Administrator)
 $isSta   = ([System.Threading.Thread]::CurrentThread.GetApartmentState() -eq 'STA')
 
-# Keep the exact bytes used for this launch, including when invoked in memory.
-$source = $MyInvocation.MyCommand.Definition
-if ($MyInvocation.MyCommand.CommandType -eq 'ExternalScript') {
-    $source = [IO.File]::ReadAllText($PSCommandPath)
-}
-if (-not $source -or $source.Length -lt 200) { throw "PETRA kaynak metni bulunamadi." }
+# The enclosing block owns its source even under Invoke-Expression.
+# Keep this framing in sync with the first and last lines of the build.
+$source = '& {' + $MyInvocation.MyCommand.Definition + "} @args`r`n"
 $bytes = [Text.Encoding]::UTF8.GetBytes($source)
 $script:PetraHash = [BitConverter]::ToString([Security.Cryptography.SHA256]::Create().ComputeHash($bytes)).Replace('-','')
 
@@ -9266,3 +9264,4 @@ if ($sync.IsAdmin) {
     Write-UiLog (Decode-U "[!] Yonetici yetkisi: YOK - bazi sistem ayarlari uygulanamaz.")
 }
 [void]$script:window.ShowDialog()
+} @args

@@ -3,6 +3,18 @@ $root = Split-Path $PSScriptRoot -Parent
 $output = Join-Path $root 'UmutEvranTools.ps1'
 $release = Get-Content "$root/release.json" -Raw | ConvertFrom-Json
 if ((Get-FileHash $output).Hash -ne $release.sha256) { throw 'Release hash mismatch' }
+
+# Stop before UAC and WPF. Verify the launch buffer including wrapper and args.
+$text = [IO.File]::ReadAllText($output)
+$boundary = $text.IndexOf('if ((-not $isAdmin) -or (-not $isSta))')
+if ($boundary -lt 0) { throw 'Missing startup boundary' }
+$probe = $text.Insert($boundary, 'return @($source, $args[0])' + "`r`n")
+& {
+    $result = $probe | Invoke-Expression
+    if ($result[0] -cne $probe) { throw 'IEX startup mismatch' }
+}
+$result = & ([scriptblock]::Create($probe)) dev
+if ($result[0] -cne $probe -or $result[1] -ne 'dev') { throw 'ScriptBlock startup mismatch' }
 $xml = [xml](Get-Content "$root/xaml/input.xaml" -Raw -Encoding UTF8)
 if ($xml.Window.Title -cne 'PETRA') { throw 'Window title mismatch' }
 
