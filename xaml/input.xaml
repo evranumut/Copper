@@ -354,23 +354,17 @@
                         <!-- MODULLER -->
                         <Button x:Name="BtnNavGroupModules" Style="{StaticResource NavSectionStyle}" Content="&#x25BE; MOD&#x00DC;LLER"/>
                         <StackPanel x:Name="NavGroupModules">
+                            <Button x:Name="BtnNavHome" Style="{StaticResource NavButtonStyle}" Content="&#x2302;  Genel Bak&#x131;&#x15f;"/>
                             <Button x:Name="BtnNavApps" Style="{StaticResource NavButtonStyle}" Content="&#x1F4E6; Uygulama Kurulumu" Background="{DynamicResource ActiveBtnColor}" Foreground="#FFFFFF" FontWeight="SemiBold"/>
                             <Button x:Name="BtnNavTweaks" Style="{StaticResource NavButtonStyle}" Content="&#x26A1; Sistem Tweaks"/>
                             <Button x:Name="BtnNavFeatures" Style="{StaticResource NavButtonStyle}" Content="&#x1F6E0;&#xFE0F; Windows &#x00D6;zellikleri &amp; DNS"/>
                             <Button x:Name="BtnNavBloatware" Style="{StaticResource NavButtonStyle}" Content="&#x1F9F9; Bloatware &amp; UWP"/>
+                            <Button x:Name="BtnNavLicense" Style="{StaticResource NavButtonStyle}" Content="&#x1F511; Lisans Y&#xF6;netimi"/>
                             <Button x:Name="BtnNavTools" Style="{StaticResource NavButtonStyle}" Content="&#x1F9F0; Sistem Ara&#x00E7;lar&#x0131; &amp; PETRA"/>
                             <Button x:Name="BtnNavConfig" Style="{StaticResource NavButtonStyle}" Content="&#x1F4BE; Yedekleme &amp; Config"/>
                         </StackPanel>
 
-                        <!-- PRESETLER -->
-                        <Button x:Name="BtnNavGroupPresets" Style="{StaticResource NavSectionStyle}" Content="&#x25BE; HAZIR PAKETLER"/>
-                        <StackPanel x:Name="NavGroupPresets">
-                            <Button x:Name="BtnPresetUmut" Style="{StaticResource NavButtonStyle}" Content="&#x1F451; Umut &#x00D6;zel Paketi"/>
-                            <Button x:Name="BtnPresetGamer" Style="{StaticResource NavButtonStyle}" Content="&#x1F3AE; Oyuncu Paketi"/>
-                            <Button x:Name="BtnPresetDev" Style="{StaticResource NavButtonStyle}" Content="&#x1F4BB; Geli&#x015F;tirici Paketi"/>
-                            <Button x:Name="BtnPresetStandard" Style="{StaticResource NavButtonStyle}" Content="&#x2728; Standart Kurulum Paketi"/>
-                            <Button x:Name="BtnClearSelection" Style="{StaticResource NavButtonStyle}" Content="&#x1F504; T&#x00FC;m Se&#x00E7;imleri Temizle" Foreground="{DynamicResource TextMuted}"/>
-                        </StackPanel>
+                        <Button x:Name="BtnClearSelection" Style="{StaticResource NavButtonStyle}" Content="&#x1F504; T&#x00FC;m Se&#x00E7;imleri Temizle" Foreground="{DynamicResource TextMuted}" Margin="0,12,0,0"/>
                     </StackPanel>
                 </ScrollViewer>
             </DockPanel>
@@ -378,8 +372,50 @@
 
         <!-- ORTA ANA ICERIK PANELI -->
         <Grid Grid.Column="1" Margin="16,14,16,14">
-            <!-- SEKME 1: UYGULAMA KURULUMU (WINGET ENGINE) -->
-            <Grid x:Name="ViewApps" Visibility="Visible">
+            <ScrollViewer x:Name="ViewHome" VerticalScrollBarVisibility="Auto">
+                <StackPanel Margin="2,0,10,16">
+                    <TextBlock  Text="Genel bak&#x131;&#x15f;" TextWrapping="Wrap" Foreground="{DynamicResource AccentColor}" FontSize="26" FontWeight="SemiBold" Margin="0,4"/>
+                    <TextBlock x:Name="HomeSystem" Text="Sistem bilgileri bekleniyor" TextWrapping="Wrap" Foreground="{DynamicResource TextMuted}" FontSize="13" FontWeight="SemiBold" Margin="0,4"/>
+                    <CheckBox x:Name="AutoCheck" Content="A&#xE7;&#x131;l&#x131;&#x15F;ta PETRA s&#xFC;r&#xFC;m&#xFC;n&#xFC; kontrol et" Foreground="{DynamicResource TextMuted}" Margin="0,6,0,0"/>
+                    <UniformGrid Columns="3" Margin="0,12,0,0">
+                    <Border CornerRadius="10" Padding="16,12" Margin="0,0,0,12" Background="{DynamicResource CardBg}" BorderBrush="{DynamicResource BorderBrushColor}" BorderThickness="1"><StackPanel><TextBlock  Text="Katalog" TextWrapping="Wrap" Foreground="{DynamicResource TextMuted}" FontSize="13" FontWeight="SemiBold" Margin="0,4"/><TextBlock x:Name="StatTotal" Text="&#x2014;" TextWrapping="Wrap" Foreground="{DynamicResource AccentColor}" FontSize="25" FontWeight="SemiBold" Margin="0,4"/></StackPanel></Border>
+<Border CornerRadius="10" Padding="16,12" Margin="0,0,0,12" Background="{DynamicResource CardBg}" BorderBrush="{DynamicResource BorderBrushColor}" BorderThickness="1"><StackPanel><TextBlock  Text="Kurulu" TextWrapping="Wrap" Foreground="{DynamicResource TextMuted}" FontSize="13" FontWeight="SemiBold" Margin="0,4"/><TextBlock x:Name="StatInstalled" Text="&#x2014;" TextWrapping="Wrap" Foreground="{DynamicResource AccentColor}" FontSize="25" FontWeight="SemiBold" Margin="0,4"/></StackPanel></Border>
+<Border CornerRadius="10" Padding="16,12" Margin="0,0,0,12" Background="{DynamicResource CardBg}" BorderBrush="{DynamicResource BorderBrushColor}" BorderThickness="1"><StackPanel><TextBlock  Text="G&#xfc;ncellenebilir" TextWrapping="Wrap" Foreground="{DynamicResource TextMuted}" FontSize="13" FontWeight="SemiBold" Margin="0,4"/><TextBlock x:Name="StatUpdates" Text="&#x2014;" TextWrapping="Wrap" Foreground="{DynamicResource AccentColor}" FontSize="25" FontWeight="SemiBold" Margin="0,4"/></StackPanel></Border>
+                    </UniformGrid>
+                    <WrapPanel><Button x:Name="OpenCatalog" Style="{StaticResource ActionBtnStyle}" Content="Uygulamalar" Margin="0,3,6,3" Padding="11,7" Background="{DynamicResource CardBg}"/>
+<Button x:Name="HomeScan" Style="{StaticResource ActionBtnStyle}" Content="&#x15e;imdi tara" Margin="0,3,6,3" Padding="11,7" Background="{DynamicResource CardBg}"/>
+<Button x:Name="OpenUpdates" Style="{StaticResource ActionBtnStyle}" Content="G&#xfc;ncellemeler" Margin="0,3,6,3" Padding="11,7" Background="{DynamicResource CardBg}"/>
+<Button x:Name="CheckRelease" Style="{StaticResource ActionBtnStyle}" Content="PETRA s&#xfc;r&#xfc;m&#xfc;" Margin="0,3,6,3" Padding="11,7" Background="{DynamicResource CardBg}"/></WrapPanel>
+                    <TextBlock x:Name="ScanNote" Text="Katalog e&#x15f;le&#x15f;meleri taramadan sonra g&#xf6;sterilir." TextWrapping="Wrap" Foreground="{DynamicResource TextMuted}" FontSize="12" FontWeight="SemiBold" Margin="0,4"/>
+                    <TextBlock  Text="&#x130;&#x15f;lem kuyru&#x11f;u" TextWrapping="Wrap" Foreground="{DynamicResource AccentColor}" FontSize="17" FontWeight="SemiBold" Margin="0,4"/>
+                    <WrapPanel><Button x:Name="StopQueue" Style="{StaticResource ActionBtnStyle}" Content="S&#x131;ray&#x131; durdur" Margin="0,3,6,3" Padding="11,7" Background="{DynamicResource CardBg}"/>
+<Button x:Name="RetryQueue" Style="{StaticResource ActionBtnStyle}" Content="Hatalar&#x131; yeniden dene" Margin="0,3,6,3" Padding="11,7" Background="{DynamicResource CardBg}"/>
+<Button x:Name="History" Style="{StaticResource ActionBtnStyle}" Content="Ge&#xe7;mi&#x15f;" Margin="0,3,6,3" Padding="11,7" Background="{DynamicResource CardBg}"/></WrapPanel>
+                    <ListBox x:Name="QueueRows" MaxHeight="164" MinHeight="42" Margin="0,6,0,8" Background="{DynamicResource CardBg}" Foreground="#FAFAFA" BorderThickness="0" Padding="6" VirtualizingPanel.IsVirtualizing="True" VirtualizingPanel.VirtualizationMode="Recycling"/>
+                    <TextBlock  Text="Sistem ve bak&#x131;m" TextWrapping="Wrap" Foreground="{DynamicResource AccentColor}" FontSize="17" FontWeight="SemiBold" Margin="0,4"/>
+                    <WrapPanel><Button x:Name="Hardware" Style="{StaticResource ActionBtnStyle}" Content="Donan&#x131;m ve s&#xfc;r&#xfc;c&#xfc;ler" Margin="0,3,6,3" Padding="11,7" Background="{DynamicResource CardBg}"/>
+<Button x:Name="Storage" Style="{StaticResource ActionBtnStyle}" Content="Disk sa&#x11f;l&#x131;&#x11f;&#x131;" Margin="0,3,6,3" Padding="11,7" Background="{DynamicResource CardBg}"/>
+<Button x:Name="Battery" Style="{StaticResource ActionBtnStyle}" Content="Pil raporu" Margin="0,3,6,3" Padding="11,7" Background="{DynamicResource CardBg}"/>
+<Button x:Name="Errors" Style="{StaticResource ActionBtnStyle}" Content="Son hatalar" Margin="0,3,6,3" Padding="11,7" Background="{DynamicResource CardBg}"/>
+<Button x:Name="Startup" Style="{StaticResource ActionBtnStyle}" Content="Ba&#x15f;lang&#x131;&#xe7;" Margin="0,3,6,3" Padding="11,7" Background="{DynamicResource CardBg}"/>
+<Button x:Name="Cleanup" Style="{StaticResource ActionBtnStyle}" Content="Temizli&#x11f;i &#xf6;nizle" Margin="0,3,6,3" Padding="11,7" Background="{DynamicResource CardBg}"/>
+<Button x:Name="Network" Style="{StaticResource ActionBtnStyle}" Content="H&#x131;z ve gecikme" Margin="0,3,6,3" Padding="11,7" Background="{DynamicResource CardBg}"/>
+<Button x:Name="DnsBench" Style="{StaticResource ActionBtnStyle}" Content="DNS kar&#x15f;&#x131;la&#x15f;t&#x131;r" Margin="0,3,6,3" Padding="11,7" Background="{DynamicResource CardBg}"/>
+<Button x:Name="OpenDns" Style="{StaticResource ActionBtnStyle}" Content="DNS ayarlar&#x131;" Margin="0,3,6,3" Padding="11,7" Background="{DynamicResource CardBg}"/></WrapPanel>
+                    <TextBlock x:Name="ReportTitle" Text="Sonu&#xe7;" TextWrapping="Wrap" Foreground="{DynamicResource TextMuted}" FontSize="13" FontWeight="SemiBold" Margin="0,4"/>
+                    <TextBox x:Name="ReportBody" IsReadOnly="True" TextWrapping="Wrap" VerticalScrollBarVisibility="Auto" MinHeight="80" MaxHeight="235" Background="{DynamicResource CardBg}" Foreground="#E4E4E7" BorderThickness="0" Padding="12" Text="Bir ara&#xe7; se&#xe7;in. Sonu&#xe7;lar&#x131; buradan kopyalayabilirsiniz."/>
+                    <WrapPanel><Button x:Name="CleanNow" Style="{StaticResource ActionBtnStyle}" Content="&#xd6;nizlenenleri temizle" Margin="0,3,6,3" Padding="11,7" Background="{DynamicResource CardBg}"/>
+<Button x:Name="SaveUpdate" Style="{StaticResource ActionBtnStyle}" Content="Do&#x11f;rulanm&#x131;&#x15f; s&#xfc;r&#xfc;m&#xfc; kaydet" Margin="0,3,6,3" Padding="11,7" Background="{DynamicResource CardBg}"/>
+<Button x:Name="SaveReport" Style="{StaticResource ActionBtnStyle}" Content="Raporu kaydet" Margin="0,3,6,3" Padding="11,7" Background="{DynamicResource CardBg}"/></WrapPanel>
+                    <TextBlock  Text="Vurgu rengi" TextWrapping="Wrap" Foreground="{DynamicResource AccentColor}" FontSize="14" FontWeight="SemiBold" Margin="0,4"/>
+                    <WrapPanel><Button x:Name="AccentDefault" Style="{StaticResource ActionBtnStyle}" Content="Temaya d&#xf6;n" Margin="0,3,6,3" Padding="11,7" Background="{DynamicResource CardBg}"/>
+<Button x:Name="AccentMint" Style="{StaticResource ActionBtnStyle}" Content="Nane" Margin="0,3,6,3" Padding="11,7" Background="{DynamicResource CardBg}"/>
+<Button x:Name="AccentBlue" Style="{StaticResource ActionBtnStyle}" Content="Mavi" Margin="0,3,6,3" Padding="11,7" Background="{DynamicResource CardBg}"/>
+<Button x:Name="AccentLilac" Style="{StaticResource ActionBtnStyle}" Content="Leylak" Margin="0,3,6,3" Padding="11,7" Background="{DynamicResource CardBg}"/></WrapPanel>
+                </StackPanel>
+            </ScrollViewer>
+
+            <Grid x:Name="ViewApps" Visibility="Collapsed">
                 <Grid.RowDefinitions>
                     <RowDefinition Height="Auto"/>
                     <RowDefinition Height="Auto"/>
@@ -399,7 +435,8 @@
                 </Border>
 
                 <!-- Kategori Filtre Butonlari -->
-                <WrapPanel x:Name="CategoryButtonPanel" Grid.Row="1" Margin="0,0,0,8"/>
+                <StackPanel Grid.Row="1"><WrapPanel x:Name="CategoryButtonPanel" Margin="0,0,0,4"/>
+                    <WrapPanel Margin="0,0,0,6"><Button x:Name="SaveSet" Style="{StaticResource ActionBtnStyle}" Content="Listeyi kaydet" Margin="0,3,6,3" Padding="11,7" Background="{DynamicResource CardBg}"/><Button x:Name="LoadSet" Style="{StaticResource ActionBtnStyle}" Content="Listeyi a&#xe7;" Margin="0,3,6,3" Padding="11,7" Background="{DynamicResource CardBg}"/><Button x:Name="ShowQueue" Style="{StaticResource ActionBtnStyle}" Content="&#x130;&#x15f;lem kuyru&#x11f;u" Margin="0,3,6,3" Padding="11,7" Background="{DynamicResource CardBg}"/><TextBlock  Text="Sa&#x11f; t&#x131;k &#x2022; Favori ve ayr&#x131;nt&#x131;lar" TextWrapping="Wrap" Foreground="{DynamicResource TextMuted}" FontSize="11" FontWeight="SemiBold" Margin="0,4"/></WrapPanel></StackPanel>
 
                 <!-- YUKLU OLAN UYGULAMALAR VITRIN BARI -->
                 <Border x:Name="InstalledAppsBar" Grid.Row="2" Visibility="Collapsed" Background="{DynamicResource SuccessBg}" BorderBrush="{DynamicResource SuccessBorder}" BorderThickness="1" CornerRadius="9" Padding="12,9" Margin="0,0,0,10">
@@ -416,9 +453,19 @@
 
                 <!-- Uygulama Listesi -->
                 <Border Grid.Row="3" Background="{DynamicResource PanelBg}" BorderBrush="{DynamicResource BorderBrushColor}" BorderThickness="1" CornerRadius="9" Padding="12">
-                    <ScrollViewer VerticalScrollBarVisibility="Auto">
-                        <StackPanel x:Name="MainStackPanel"/>
-                    </ScrollViewer>
+                    <ListBox x:Name="MainStackPanel" Background="Transparent" BorderThickness="0"
+                             ScrollViewer.HorizontalScrollBarVisibility="Disabled" ScrollViewer.CanContentScroll="True"
+                             VirtualizingPanel.IsVirtualizing="True" VirtualizingPanel.ScrollUnit="Pixel"
+                             VirtualizingPanel.VirtualizationMode="Recycling">
+                        <ListBox.ItemContainerStyle>
+                            <Style TargetType="ListBoxItem">
+                                <Setter Property="Focusable" Value="False"/>
+                                <Setter Property="Template">
+                                    <Setter.Value><ControlTemplate TargetType="ListBoxItem"><ContentPresenter/></ControlTemplate></Setter.Value>
+                                </Setter>
+                            </Style>
+                        </ListBox.ItemContainerStyle>
+                    </ListBox>
                 </Border>
 
                 <!-- Alt Eylem Cubugu -->
@@ -666,6 +713,33 @@
             </Grid>
 
             <!-- SEKME 6: YEDEKLEME & CONFIG -->
+            <Grid x:Name="ViewLicense" Visibility="Collapsed">
+                <Grid.RowDefinitions>
+                    <RowDefinition Height="Auto"/>
+                    <RowDefinition Height="Auto"/>
+                    <RowDefinition Height="Auto"/>
+                    <RowDefinition Height="*"/>
+                    <RowDefinition Height="Auto"/>
+                </Grid.RowDefinitions>
+                <StackPanel>
+                    <TextBlock Text="Lisans Y&#xf6;netimi" FontWeight="Bold" FontSize="25" Foreground="{DynamicResource AccentColor}"/>
+                    <TextBlock Text="Windows ve Office &#x2022; Yerel tan&#x131;lama" Margin="0,4,0,14" Foreground="{DynamicResource TextMuted}"/>
+                </StackPanel>
+                <WrapPanel Grid.Row="1">
+                    <Button x:Name="LicenseScan" Style="{StaticResource PrimaryBtnStyle}" Content="Durumu tara" Margin="0,0,6,6"/>
+                    <Button x:Name="LicenseVerify" Style="{StaticResource ActionBtnStyle}" Content="WMI do&#x11f;rula" Margin="0,0,6,6"/>
+                    <Button x:Name="LicenseRepair" Style="{StaticResource ActionBtnStyle}" Content="DISM ve SFC onar&#x131;m&#x131;" Margin="0,0,6,6"/>
+                    <Button x:Name="LicenseLogs" Style="{StaticResource ActionBtnStyle}" Content="G&#xfc;nl&#xfc;kleri yedekle" Margin="0,0,6,6"/>
+                </WrapPanel>
+                <TextBlock Grid.Row="2" x:Name="LicenseSummary" Text="Hen&#xfc;z tarama yap&#x131;lmad&#x131;" Foreground="{DynamicResource AccentColor}" FontWeight="SemiBold" Margin="0,10,0,10" TextWrapping="Wrap"/>
+                <TextBox Grid.Row="3" x:Name="LicenseReport" Background="{DynamicResource CardBg}" Foreground="#FAFAFA" Padding="16" FontSize="13" BorderBrush="{DynamicResource BorderBrushColor}" TextWrapping="Wrap" IsReadOnly="True" VerticalScrollBarVisibility="Auto" Text="&#xdc;r&#xfc;n, s&#xfc;r&#xfc;m, lisans durumu, hizmetler ve son hata kodlar&#x131;n&#x131; g&#xf6;rmek i&#xe7;in Durumu tara d&#xfc;&#x11f;mesine bas&#x131;n. Tarama sistem ayarlar&#x131;n&#x131; de&#x11f;i&#x15f;tirmez. &#xdc;r&#xfc;n anahtarlar&#x131; rapora al&#x131;nmaz."/>
+                <WrapPanel Grid.Row="4" Margin="0,12,0,0">
+                    <Button x:Name="LicenseWindows" Style="{StaticResource ActionBtnStyle}" Content="Windows etkinle&#x15f;tirme" ToolTip="&#xdc;r&#xfc;n anahtar&#x131; ve s&#xfc;r&#xfc;m de&#x11f;i&#x15f;ikli&#x11f;i i&#xe7;in Windows Ayarlar&#x131;'n&#x131; a&#xe7;ar." Margin="0,0,6,6"/>
+                    <Button x:Name="LicenseOffice" Style="{StaticResource ActionBtnStyle}" Content="Microsoft hesab&#x131; &#x2197;" Margin="0,0,6,6"/>
+                    <Button x:Name="LicenseApps" Style="{StaticResource ActionBtnStyle}" Content="Office onar&#x131;m se&#xe7;enekleri" Margin="0,0,6,6"/>
+                    <Button x:Name="LicenseSave" Style="{StaticResource ActionBtnStyle}" Content="Raporu kaydet" IsEnabled="False" Margin="0,0,6,6"/>
+                </WrapPanel>
+            </Grid>
             <Grid x:Name="ViewConfig" Visibility="Collapsed">
                 <Grid.RowDefinitions>
                     <RowDefinition Height="Auto"/>
@@ -720,6 +794,7 @@
 
                     <Border Grid.Row="1" Background="{DynamicResource CardBg}" BorderBrush="{DynamicResource BorderBrushColor}" BorderThickness="1" CornerRadius="8" Padding="12,10" Margin="0,0,0,10">
                         <StackPanel>
+                            <TextBlock x:Name="Notice" Visibility="Collapsed" TextWrapping="Wrap" MaxHeight="54" Margin="0,0,0,6"/>
                             <TextBlock x:Name="TxtStatus" Text="Haz&#x0131;r" FontSize="12" FontWeight="SemiBold" Foreground="#FAFAFA" TextTrimming="CharacterEllipsis" Margin="0,0,0,8"/>
                             <ProgressBar x:Name="ProgressBarMain" Height="8" Minimum="0" Maximum="100" Value="0" Background="{DynamicResource LogBg}" Foreground="{DynamicResource AccentColor}" BorderThickness="0"/>
                         </StackPanel>

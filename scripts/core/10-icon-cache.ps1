@@ -76,7 +76,8 @@ function Start-IconPreloader {
             try {
                 $hash = [System.BitConverter]::ToString([System.Security.Cryptography.MD5]::Create().ComputeHash([System.Text.Encoding]::UTF8.GetBytes($u))).Replace("-", "")
                 $file = Join-Path $IconDir "$hash.png"
-                if ((Test-Path $file) -and ((Get-Item $file).Length -gt 0)) { continue }
+                $cached = Get-Item -LiteralPath $file -ErrorAction SilentlyContinue
+                if ($cached -and $cached.Length -gt 100 -and $cached.LastWriteTimeUtc -gt [datetime]::UtcNow.AddDays(-30)) { continue }
 
                 if ($null -eq $wc) {
                     $wc = New-Object System.Net.WebClient
@@ -90,7 +91,11 @@ function Start-IconPreloader {
                     $tmpFile = "$file.$PID.$([System.Threading.Thread]::CurrentThread.ManagedThreadId).tmp"
                     try {
                         [System.IO.File]::WriteAllBytes($tmpFile, $bytes)
-                        [System.IO.File]::Move($tmpFile, $file)
+                        if ($cached) {
+                            [IO.File]::Replace($tmpFile,$file,[System.Management.Automation.Language.NullString]::Value)
+                        } else {
+                            [IO.File]::Move($tmpFile, $file)
+                        }
                         $sync.IconFailures.Remove($u)
                     } catch {
                         try { if (Test-Path $tmpFile) { Remove-Item $tmpFile -Force -ErrorAction SilentlyContinue } } catch {}

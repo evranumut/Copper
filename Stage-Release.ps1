@@ -5,7 +5,7 @@ $files = @(
     'release.json', 'UmutEvranTools.ps1', 'assets/logo.ico', 'xaml/input.xaml',
     'config/apps.json', 'config/features.json', 'config/tweaks.json',
     'config/bloatware.json', 'scripts/main.ps1', 'scripts/modules.psd1',
-    'scripts/uet.pas.cmd', 'tests/Test-Petra.ps1', 'tests/worker.mjs'
+    'scripts/uet.pas.cmd', 'tests/Test-Home.ps1', 'tests/Test-Petra.ps1', 'tests/worker.mjs'
 )
 foreach ($item in (Import-PowerShellDataFile "$PSScriptRoot/scripts/modules.psd1").Order) {
     if ($item -notmatch '^(core|tabs)/[a-z0-9-]+\.ps1$') { throw "Invalid module: $item" }

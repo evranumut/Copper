@@ -13,11 +13,7 @@ $script:BtnNavBloatware = $script:window.FindName("BtnNavBloatware")
 $script:BtnNavTools     = $script:window.FindName("BtnNavTools")
 $script:BtnNavConfig    = $script:window.FindName("BtnNavConfig")
 
-# Sol Panel Preset ve Geri Yukleme Butonlari
-$script:BtnPresetUmut     = $script:window.FindName("BtnPresetUmut")
-$script:BtnPresetGamer    = $script:window.FindName("BtnPresetGamer")
-$script:BtnPresetDev      = $script:window.FindName("BtnPresetDev")
-$script:BtnPresetStandard = $script:window.FindName("BtnPresetStandard")
+# Sol Panel Geri Yukleme Butonlari
 $script:BtnClearSelection = $script:window.FindName("BtnClearSelection")
 $script:BtnRestorePoint   = $script:window.FindName("BtnRestorePoint")
 
@@ -136,8 +132,6 @@ $script:BtnTheme          = $script:window.FindName("BtnTheme")
 $script:BtnThemeCollapsed = $script:window.FindName("BtnThemeCollapsed")
 $script:BtnNavGroupModules = $script:window.FindName("BtnNavGroupModules")
 $script:NavGroupModules    = $script:window.FindName("NavGroupModules")
-$script:BtnNavGroupPresets = $script:window.FindName("BtnNavGroupPresets")
-$script:NavGroupPresets    = $script:window.FindName("NavGroupPresets")
 
 # LogColumn FindName ile bulunamazsa ana Grid'in 3. sutununu kullan.
 if (-not $script:LogColumn) {
@@ -187,6 +181,20 @@ function Get-LogLineColor([string]$line) {
 
 function Add-UiLogLine([string]$line) {
     if (-not $script:TxtLog) { return }
+    if ($script:NoticeTimer -and $line -match '\[(OK|HATA|!|APPLY|UNDO)\]') {
+        $script:Notice.Text = $line
+        $script:Notice.Foreground = Get-Brush (Get-LogLineColor $line)
+        $script:Notice.Visibility = 'Visible'
+        $script:NoticeTimer.Stop()
+        $script:NoticeTimer.Start()
+        try {
+            [void][IO.Directory]::CreateDirectory((Get-PetraSettingsDir))
+            if ([IO.File]::Exists($script:HistoryPath) -and (Get-Item -LiteralPath $script:HistoryPath).Length -gt 1MB) {
+                [IO.File]::WriteAllText($script:HistoryPath,'')
+            }
+            [IO.File]::AppendAllText($script:HistoryPath,((Get-Date -Format yyyy-MM-dd) + " $line" + [Environment]::NewLine))
+        } catch { $script:Notice.ToolTip = $_.Exception.Message }
+    }
     $doc = $script:TxtLog.Document
     $para = New-Object System.Windows.Documents.Paragraph
     $para.Margin = New-Object System.Windows.Thickness(0)

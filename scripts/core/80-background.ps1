@@ -55,6 +55,10 @@ function Start-BackgroundTask([string]$TaskName, [hashtable]$Params, [scriptbloc
             }
             Log-Bg "[*] Winget uzerinden sistemde kurulu uygulamalar yenileniyor..."
             $rawList = (winget list --accept-source-agreements 2>$null) -join "`n"
+            if ($LASTEXITCODE -ne 0) { throw "winget list: $LASTEXITCODE" }
+            $updates = (winget upgrade --accept-source-agreements --disable-interactivity 2>$null) -join "`n"
+            $updatesOK = $LASTEXITCODE -in @(0,-1978335189)
+            $available = @{}
             $found = @{}
             $boundaryOpts = [System.Text.RegularExpressions.RegexOptions]::IgnoreCase -bor [System.Text.RegularExpressions.RegexOptions]::CultureInvariant
             foreach ($id in $sync.AllAppIds) {
@@ -62,11 +66,13 @@ function Start-BackgroundTask([string]$TaskName, [hashtable]$Params, [scriptbloc
                 $pattern = "(?<![A-Za-z0-9._+\-])$escapedId(?![A-Za-z0-9._+\-])"
                 if ([regex]::IsMatch($rawList, $pattern, $boundaryOpts)) {
                     $found[$id] = $true
+                    if ($updatesOK -and [regex]::IsMatch($updates, $pattern, $boundaryOpts)) { $available[$id] = $true }
                 }
             }
-            # Paylasilan tabloyu yerinde guncelle (runspace'ler arasi referans yarisi olmasin).
-            $sync.InstalledApps.Clear()
-            foreach ($foundId in $found.Keys) { $sync.InstalledApps[$foundId] = $true }
+            $sync.InstalledApps = [hashtable]::Synchronized($found)
+            $sync.Available = $available
+            $sync.ScanTime = Get-Date
+            $sync.UpdatesOK = $updatesOK
             $sync.RenderRequested = $true
             Log-Bg ("[OK] Kurulu uygulama listesi yenilendi (" + $found.Count + " kurulu paket).")
         }
@@ -173,12 +179,11 @@ function Start-BackgroundTask([string]$TaskName, [hashtable]$Params, [scriptbloc
         } catch {
             Log-Bg ("[HATA] " + $_.Exception.Message)
         } finally {
-            $sync.IsBusy = $false
             Status-Bg "Hazir" 100
         }
     })
     try {
-        $null = $ps.BeginInvoke()
+        $script:PetraJob = @{ Shell=$ps; Space=$rs; Handle=$ps.BeginInvoke() }
     } catch {
         $sync.IsBusy = $false
         Write-UiLog ("[HATA] Arka plan gorevi baslatilamadi: " + $_.Exception.Message)
@@ -186,16 +191,21 @@ function Start-BackgroundTask([string]$TaskName, [hashtable]$Params, [scriptbloc
         try { $ps.Dispose() } catch {}
         return
     }
-    $null = Register-ObjectEvent -InputObject $ps -EventName InvocationStateChanged -Action {
-        if ($EventArgs.InvocationStateInfo.State -in @('Completed', 'Failed', 'Stopped')) {
-            try {
-                if ($Sender.Runspace) {
-                    $Sender.Runspace.Close()
-                    $Sender.Runspace.Dispose()
-                }
-                $Sender.Dispose()
-            } catch {}
-            Unregister-Event -SubscriptionId $EventSubscriber.SubscriptionId -ErrorAction SilentlyContinue
-        }
+}
+
+# Complete on the dispatcher after the final queued row has been rendered.
+function Complete-PetraJob {
+    $job = $script:PetraJob
+    if (!$job -or !$job.Handle.IsCompleted -or $sync.UiQueue.Count) { return }
+    try {
+        $null = $job.Shell.EndInvoke($job.Handle)
+    } catch {
+        Write-UiLog "[HATA] $($_.Exception.Message)"
+    } finally {
+        $script:PetraJob = $null
+        $sync.IsBusy = $false
+        $job.Shell.Dispose()
+        $job.Space.Dispose()
+        Receive-PetraMessage @{Kind='finished'}
     }
 }

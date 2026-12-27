@@ -4694,23 +4694,17 @@ $sync.Xaml = @'
                         <!-- MODULLER -->
                         <Button x:Name="BtnNavGroupModules" Style="{StaticResource NavSectionStyle}" Content="&#x25BE; MOD&#x00DC;LLER"/>
                         <StackPanel x:Name="NavGroupModules">
+                            <Button x:Name="BtnNavHome" Style="{StaticResource NavButtonStyle}" Content="&#x2302;  Genel Bak&#x131;&#x15f;"/>
                             <Button x:Name="BtnNavApps" Style="{StaticResource NavButtonStyle}" Content="&#x1F4E6; Uygulama Kurulumu" Background="{DynamicResource ActiveBtnColor}" Foreground="#FFFFFF" FontWeight="SemiBold"/>
                             <Button x:Name="BtnNavTweaks" Style="{StaticResource NavButtonStyle}" Content="&#x26A1; Sistem Tweaks"/>
                             <Button x:Name="BtnNavFeatures" Style="{StaticResource NavButtonStyle}" Content="&#x1F6E0;&#xFE0F; Windows &#x00D6;zellikleri &amp; DNS"/>
                             <Button x:Name="BtnNavBloatware" Style="{StaticResource NavButtonStyle}" Content="&#x1F9F9; Bloatware &amp; UWP"/>
+                            <Button x:Name="BtnNavLicense" Style="{StaticResource NavButtonStyle}" Content="&#x1F511; Lisans Y&#xF6;netimi"/>
                             <Button x:Name="BtnNavTools" Style="{StaticResource NavButtonStyle}" Content="&#x1F9F0; Sistem Ara&#x00E7;lar&#x0131; &amp; PETRA"/>
                             <Button x:Name="BtnNavConfig" Style="{StaticResource NavButtonStyle}" Content="&#x1F4BE; Yedekleme &amp; Config"/>
                         </StackPanel>
 
-                        <!-- PRESETLER -->
-                        <Button x:Name="BtnNavGroupPresets" Style="{StaticResource NavSectionStyle}" Content="&#x25BE; HAZIR PAKETLER"/>
-                        <StackPanel x:Name="NavGroupPresets">
-                            <Button x:Name="BtnPresetUmut" Style="{StaticResource NavButtonStyle}" Content="&#x1F451; Umut &#x00D6;zel Paketi"/>
-                            <Button x:Name="BtnPresetGamer" Style="{StaticResource NavButtonStyle}" Content="&#x1F3AE; Oyuncu Paketi"/>
-                            <Button x:Name="BtnPresetDev" Style="{StaticResource NavButtonStyle}" Content="&#x1F4BB; Geli&#x015F;tirici Paketi"/>
-                            <Button x:Name="BtnPresetStandard" Style="{StaticResource NavButtonStyle}" Content="&#x2728; Standart Kurulum Paketi"/>
-                            <Button x:Name="BtnClearSelection" Style="{StaticResource NavButtonStyle}" Content="&#x1F504; T&#x00FC;m Se&#x00E7;imleri Temizle" Foreground="{DynamicResource TextMuted}"/>
-                        </StackPanel>
+                        <Button x:Name="BtnClearSelection" Style="{StaticResource NavButtonStyle}" Content="&#x1F504; T&#x00FC;m Se&#x00E7;imleri Temizle" Foreground="{DynamicResource TextMuted}" Margin="0,12,0,0"/>
                     </StackPanel>
                 </ScrollViewer>
             </DockPanel>
@@ -4718,8 +4712,50 @@ $sync.Xaml = @'
 
         <!-- ORTA ANA ICERIK PANELI -->
         <Grid Grid.Column="1" Margin="16,14,16,14">
-            <!-- SEKME 1: UYGULAMA KURULUMU (WINGET ENGINE) -->
-            <Grid x:Name="ViewApps" Visibility="Visible">
+            <ScrollViewer x:Name="ViewHome" VerticalScrollBarVisibility="Auto">
+                <StackPanel Margin="2,0,10,16">
+                    <TextBlock  Text="Genel bak&#x131;&#x15f;" TextWrapping="Wrap" Foreground="{DynamicResource AccentColor}" FontSize="26" FontWeight="SemiBold" Margin="0,4"/>
+                    <TextBlock x:Name="HomeSystem" Text="Sistem bilgileri bekleniyor" TextWrapping="Wrap" Foreground="{DynamicResource TextMuted}" FontSize="13" FontWeight="SemiBold" Margin="0,4"/>
+                    <CheckBox x:Name="AutoCheck" Content="A&#xE7;&#x131;l&#x131;&#x15F;ta PETRA s&#xFC;r&#xFC;m&#xFC;n&#xFC; kontrol et" Foreground="{DynamicResource TextMuted}" Margin="0,6,0,0"/>
+                    <UniformGrid Columns="3" Margin="0,12,0,0">
+                    <Border CornerRadius="10" Padding="16,12" Margin="0,0,0,12" Background="{DynamicResource CardBg}" BorderBrush="{DynamicResource BorderBrushColor}" BorderThickness="1"><StackPanel><TextBlock  Text="Katalog" TextWrapping="Wrap" Foreground="{DynamicResource TextMuted}" FontSize="13" FontWeight="SemiBold" Margin="0,4"/><TextBlock x:Name="StatTotal" Text="&#x2014;" TextWrapping="Wrap" Foreground="{DynamicResource AccentColor}" FontSize="25" FontWeight="SemiBold" Margin="0,4"/></StackPanel></Border>
+<Border CornerRadius="10" Padding="16,12" Margin="0,0,0,12" Background="{DynamicResource CardBg}" BorderBrush="{DynamicResource BorderBrushColor}" BorderThickness="1"><StackPanel><TextBlock  Text="Kurulu" TextWrapping="Wrap" Foreground="{DynamicResource TextMuted}" FontSize="13" FontWeight="SemiBold" Margin="0,4"/><TextBlock x:Name="StatInstalled" Text="&#x2014;" TextWrapping="Wrap" Foreground="{DynamicResource AccentColor}" FontSize="25" FontWeight="SemiBold" Margin="0,4"/></StackPanel></Border>
+<Border CornerRadius="10" Padding="16,12" Margin="0,0,0,12" Background="{DynamicResource CardBg}" BorderBrush="{DynamicResource BorderBrushColor}" BorderThickness="1"><StackPanel><TextBlock  Text="G&#xfc;ncellenebilir" TextWrapping="Wrap" Foreground="{DynamicResource TextMuted}" FontSize="13" FontWeight="SemiBold" Margin="0,4"/><TextBlock x:Name="StatUpdates" Text="&#x2014;" TextWrapping="Wrap" Foreground="{DynamicResource AccentColor}" FontSize="25" FontWeight="SemiBold" Margin="0,4"/></StackPanel></Border>
+                    </UniformGrid>
+                    <WrapPanel><Button x:Name="OpenCatalog" Style="{StaticResource ActionBtnStyle}" Content="Uygulamalar" Margin="0,3,6,3" Padding="11,7" Background="{DynamicResource CardBg}"/>
+<Button x:Name="HomeScan" Style="{StaticResource ActionBtnStyle}" Content="&#x15e;imdi tara" Margin="0,3,6,3" Padding="11,7" Background="{DynamicResource CardBg}"/>
+<Button x:Name="OpenUpdates" Style="{StaticResource ActionBtnStyle}" Content="G&#xfc;ncellemeler" Margin="0,3,6,3" Padding="11,7" Background="{DynamicResource CardBg}"/>
+<Button x:Name="CheckRelease" Style="{StaticResource ActionBtnStyle}" Content="PETRA s&#xfc;r&#xfc;m&#xfc;" Margin="0,3,6,3" Padding="11,7" Background="{DynamicResource CardBg}"/></WrapPanel>
+                    <TextBlock x:Name="ScanNote" Text="Katalog e&#x15f;le&#x15f;meleri taramadan sonra g&#xf6;sterilir." TextWrapping="Wrap" Foreground="{DynamicResource TextMuted}" FontSize="12" FontWeight="SemiBold" Margin="0,4"/>
+                    <TextBlock  Text="&#x130;&#x15f;lem kuyru&#x11f;u" TextWrapping="Wrap" Foreground="{DynamicResource AccentColor}" FontSize="17" FontWeight="SemiBold" Margin="0,4"/>
+                    <WrapPanel><Button x:Name="StopQueue" Style="{StaticResource ActionBtnStyle}" Content="S&#x131;ray&#x131; durdur" Margin="0,3,6,3" Padding="11,7" Background="{DynamicResource CardBg}"/>
+<Button x:Name="RetryQueue" Style="{StaticResource ActionBtnStyle}" Content="Hatalar&#x131; yeniden dene" Margin="0,3,6,3" Padding="11,7" Background="{DynamicResource CardBg}"/>
+<Button x:Name="History" Style="{StaticResource ActionBtnStyle}" Content="Ge&#xe7;mi&#x15f;" Margin="0,3,6,3" Padding="11,7" Background="{DynamicResource CardBg}"/></WrapPanel>
+                    <ListBox x:Name="QueueRows" MaxHeight="164" MinHeight="42" Margin="0,6,0,8" Background="{DynamicResource CardBg}" Foreground="#FAFAFA" BorderThickness="0" Padding="6" VirtualizingPanel.IsVirtualizing="True" VirtualizingPanel.VirtualizationMode="Recycling"/>
+                    <TextBlock  Text="Sistem ve bak&#x131;m" TextWrapping="Wrap" Foreground="{DynamicResource AccentColor}" FontSize="17" FontWeight="SemiBold" Margin="0,4"/>
+                    <WrapPanel><Button x:Name="Hardware" Style="{StaticResource ActionBtnStyle}" Content="Donan&#x131;m ve s&#xfc;r&#xfc;c&#xfc;ler" Margin="0,3,6,3" Padding="11,7" Background="{DynamicResource CardBg}"/>
+<Button x:Name="Storage" Style="{StaticResource ActionBtnStyle}" Content="Disk sa&#x11f;l&#x131;&#x11f;&#x131;" Margin="0,3,6,3" Padding="11,7" Background="{DynamicResource CardBg}"/>
+<Button x:Name="Battery" Style="{StaticResource ActionBtnStyle}" Content="Pil raporu" Margin="0,3,6,3" Padding="11,7" Background="{DynamicResource CardBg}"/>
+<Button x:Name="Errors" Style="{StaticResource ActionBtnStyle}" Content="Son hatalar" Margin="0,3,6,3" Padding="11,7" Background="{DynamicResource CardBg}"/>
+<Button x:Name="Startup" Style="{StaticResource ActionBtnStyle}" Content="Ba&#x15f;lang&#x131;&#xe7;" Margin="0,3,6,3" Padding="11,7" Background="{DynamicResource CardBg}"/>
+<Button x:Name="Cleanup" Style="{StaticResource ActionBtnStyle}" Content="Temizli&#x11f;i &#xf6;nizle" Margin="0,3,6,3" Padding="11,7" Background="{DynamicResource CardBg}"/>
+<Button x:Name="Network" Style="{StaticResource ActionBtnStyle}" Content="H&#x131;z ve gecikme" Margin="0,3,6,3" Padding="11,7" Background="{DynamicResource CardBg}"/>
+<Button x:Name="DnsBench" Style="{StaticResource ActionBtnStyle}" Content="DNS kar&#x15f;&#x131;la&#x15f;t&#x131;r" Margin="0,3,6,3" Padding="11,7" Background="{DynamicResource CardBg}"/>
+<Button x:Name="OpenDns" Style="{StaticResource ActionBtnStyle}" Content="DNS ayarlar&#x131;" Margin="0,3,6,3" Padding="11,7" Background="{DynamicResource CardBg}"/></WrapPanel>
+                    <TextBlock x:Name="ReportTitle" Text="Sonu&#xe7;" TextWrapping="Wrap" Foreground="{DynamicResource TextMuted}" FontSize="13" FontWeight="SemiBold" Margin="0,4"/>
+                    <TextBox x:Name="ReportBody" IsReadOnly="True" TextWrapping="Wrap" VerticalScrollBarVisibility="Auto" MinHeight="80" MaxHeight="235" Background="{DynamicResource CardBg}" Foreground="#E4E4E7" BorderThickness="0" Padding="12" Text="Bir ara&#xe7; se&#xe7;in. Sonu&#xe7;lar&#x131; buradan kopyalayabilirsiniz."/>
+                    <WrapPanel><Button x:Name="CleanNow" Style="{StaticResource ActionBtnStyle}" Content="&#xd6;nizlenenleri temizle" Margin="0,3,6,3" Padding="11,7" Background="{DynamicResource CardBg}"/>
+<Button x:Name="SaveUpdate" Style="{StaticResource ActionBtnStyle}" Content="Do&#x11f;rulanm&#x131;&#x15f; s&#xfc;r&#xfc;m&#xfc; kaydet" Margin="0,3,6,3" Padding="11,7" Background="{DynamicResource CardBg}"/>
+<Button x:Name="SaveReport" Style="{StaticResource ActionBtnStyle}" Content="Raporu kaydet" Margin="0,3,6,3" Padding="11,7" Background="{DynamicResource CardBg}"/></WrapPanel>
+                    <TextBlock  Text="Vurgu rengi" TextWrapping="Wrap" Foreground="{DynamicResource AccentColor}" FontSize="14" FontWeight="SemiBold" Margin="0,4"/>
+                    <WrapPanel><Button x:Name="AccentDefault" Style="{StaticResource ActionBtnStyle}" Content="Temaya d&#xf6;n" Margin="0,3,6,3" Padding="11,7" Background="{DynamicResource CardBg}"/>
+<Button x:Name="AccentMint" Style="{StaticResource ActionBtnStyle}" Content="Nane" Margin="0,3,6,3" Padding="11,7" Background="{DynamicResource CardBg}"/>
+<Button x:Name="AccentBlue" Style="{StaticResource ActionBtnStyle}" Content="Mavi" Margin="0,3,6,3" Padding="11,7" Background="{DynamicResource CardBg}"/>
+<Button x:Name="AccentLilac" Style="{StaticResource ActionBtnStyle}" Content="Leylak" Margin="0,3,6,3" Padding="11,7" Background="{DynamicResource CardBg}"/></WrapPanel>
+                </StackPanel>
+            </ScrollViewer>
+
+            <Grid x:Name="ViewApps" Visibility="Collapsed">
                 <Grid.RowDefinitions>
                     <RowDefinition Height="Auto"/>
                     <RowDefinition Height="Auto"/>
@@ -4739,7 +4775,8 @@ $sync.Xaml = @'
                 </Border>
 
                 <!-- Kategori Filtre Butonlari -->
-                <WrapPanel x:Name="CategoryButtonPanel" Grid.Row="1" Margin="0,0,0,8"/>
+                <StackPanel Grid.Row="1"><WrapPanel x:Name="CategoryButtonPanel" Margin="0,0,0,4"/>
+                    <WrapPanel Margin="0,0,0,6"><Button x:Name="SaveSet" Style="{StaticResource ActionBtnStyle}" Content="Listeyi kaydet" Margin="0,3,6,3" Padding="11,7" Background="{DynamicResource CardBg}"/><Button x:Name="LoadSet" Style="{StaticResource ActionBtnStyle}" Content="Listeyi a&#xe7;" Margin="0,3,6,3" Padding="11,7" Background="{DynamicResource CardBg}"/><Button x:Name="ShowQueue" Style="{StaticResource ActionBtnStyle}" Content="&#x130;&#x15f;lem kuyru&#x11f;u" Margin="0,3,6,3" Padding="11,7" Background="{DynamicResource CardBg}"/><TextBlock  Text="Sa&#x11f; t&#x131;k &#x2022; Favori ve ayr&#x131;nt&#x131;lar" TextWrapping="Wrap" Foreground="{DynamicResource TextMuted}" FontSize="11" FontWeight="SemiBold" Margin="0,4"/></WrapPanel></StackPanel>
 
                 <!-- YUKLU OLAN UYGULAMALAR VITRIN BARI -->
                 <Border x:Name="InstalledAppsBar" Grid.Row="2" Visibility="Collapsed" Background="{DynamicResource SuccessBg}" BorderBrush="{DynamicResource SuccessBorder}" BorderThickness="1" CornerRadius="9" Padding="12,9" Margin="0,0,0,10">
@@ -4756,9 +4793,19 @@ $sync.Xaml = @'
 
                 <!-- Uygulama Listesi -->
                 <Border Grid.Row="3" Background="{DynamicResource PanelBg}" BorderBrush="{DynamicResource BorderBrushColor}" BorderThickness="1" CornerRadius="9" Padding="12">
-                    <ScrollViewer VerticalScrollBarVisibility="Auto">
-                        <StackPanel x:Name="MainStackPanel"/>
-                    </ScrollViewer>
+                    <ListBox x:Name="MainStackPanel" Background="Transparent" BorderThickness="0"
+                             ScrollViewer.HorizontalScrollBarVisibility="Disabled" ScrollViewer.CanContentScroll="True"
+                             VirtualizingPanel.IsVirtualizing="True" VirtualizingPanel.ScrollUnit="Pixel"
+                             VirtualizingPanel.VirtualizationMode="Recycling">
+                        <ListBox.ItemContainerStyle>
+                            <Style TargetType="ListBoxItem">
+                                <Setter Property="Focusable" Value="False"/>
+                                <Setter Property="Template">
+                                    <Setter.Value><ControlTemplate TargetType="ListBoxItem"><ContentPresenter/></ControlTemplate></Setter.Value>
+                                </Setter>
+                            </Style>
+                        </ListBox.ItemContainerStyle>
+                    </ListBox>
                 </Border>
 
                 <!-- Alt Eylem Cubugu -->
@@ -5006,6 +5053,33 @@ $sync.Xaml = @'
             </Grid>
 
             <!-- SEKME 6: YEDEKLEME & CONFIG -->
+            <Grid x:Name="ViewLicense" Visibility="Collapsed">
+                <Grid.RowDefinitions>
+                    <RowDefinition Height="Auto"/>
+                    <RowDefinition Height="Auto"/>
+                    <RowDefinition Height="Auto"/>
+                    <RowDefinition Height="*"/>
+                    <RowDefinition Height="Auto"/>
+                </Grid.RowDefinitions>
+                <StackPanel>
+                    <TextBlock Text="Lisans Y&#xf6;netimi" FontWeight="Bold" FontSize="25" Foreground="{DynamicResource AccentColor}"/>
+                    <TextBlock Text="Windows ve Office &#x2022; Yerel tan&#x131;lama" Margin="0,4,0,14" Foreground="{DynamicResource TextMuted}"/>
+                </StackPanel>
+                <WrapPanel Grid.Row="1">
+                    <Button x:Name="LicenseScan" Style="{StaticResource PrimaryBtnStyle}" Content="Durumu tara" Margin="0,0,6,6"/>
+                    <Button x:Name="LicenseVerify" Style="{StaticResource ActionBtnStyle}" Content="WMI do&#x11f;rula" Margin="0,0,6,6"/>
+                    <Button x:Name="LicenseRepair" Style="{StaticResource ActionBtnStyle}" Content="DISM ve SFC onar&#x131;m&#x131;" Margin="0,0,6,6"/>
+                    <Button x:Name="LicenseLogs" Style="{StaticResource ActionBtnStyle}" Content="G&#xfc;nl&#xfc;kleri yedekle" Margin="0,0,6,6"/>
+                </WrapPanel>
+                <TextBlock Grid.Row="2" x:Name="LicenseSummary" Text="Hen&#xfc;z tarama yap&#x131;lmad&#x131;" Foreground="{DynamicResource AccentColor}" FontWeight="SemiBold" Margin="0,10,0,10" TextWrapping="Wrap"/>
+                <TextBox Grid.Row="3" x:Name="LicenseReport" Background="{DynamicResource CardBg}" Foreground="#FAFAFA" Padding="16" FontSize="13" BorderBrush="{DynamicResource BorderBrushColor}" TextWrapping="Wrap" IsReadOnly="True" VerticalScrollBarVisibility="Auto" Text="&#xdc;r&#xfc;n, s&#xfc;r&#xfc;m, lisans durumu, hizmetler ve son hata kodlar&#x131;n&#x131; g&#xf6;rmek i&#xe7;in Durumu tara d&#xfc;&#x11f;mesine bas&#x131;n. Tarama sistem ayarlar&#x131;n&#x131; de&#x11f;i&#x15f;tirmez. &#xdc;r&#xfc;n anahtarlar&#x131; rapora al&#x131;nmaz."/>
+                <WrapPanel Grid.Row="4" Margin="0,12,0,0">
+                    <Button x:Name="LicenseWindows" Style="{StaticResource ActionBtnStyle}" Content="Windows etkinle&#x15f;tirme" ToolTip="&#xdc;r&#xfc;n anahtar&#x131; ve s&#xfc;r&#xfc;m de&#x11f;i&#x15f;ikli&#x11f;i i&#xe7;in Windows Ayarlar&#x131;'n&#x131; a&#xe7;ar." Margin="0,0,6,6"/>
+                    <Button x:Name="LicenseOffice" Style="{StaticResource ActionBtnStyle}" Content="Microsoft hesab&#x131; &#x2197;" Margin="0,0,6,6"/>
+                    <Button x:Name="LicenseApps" Style="{StaticResource ActionBtnStyle}" Content="Office onar&#x131;m se&#xe7;enekleri" Margin="0,0,6,6"/>
+                    <Button x:Name="LicenseSave" Style="{StaticResource ActionBtnStyle}" Content="Raporu kaydet" IsEnabled="False" Margin="0,0,6,6"/>
+                </WrapPanel>
+            </Grid>
             <Grid x:Name="ViewConfig" Visibility="Collapsed">
                 <Grid.RowDefinitions>
                     <RowDefinition Height="Auto"/>
@@ -5060,6 +5134,7 @@ $sync.Xaml = @'
 
                     <Border Grid.Row="1" Background="{DynamicResource CardBg}" BorderBrush="{DynamicResource BorderBrushColor}" BorderThickness="1" CornerRadius="8" Padding="12,10" Margin="0,0,0,10">
                         <StackPanel>
+                            <TextBlock x:Name="Notice" Visibility="Collapsed" TextWrapping="Wrap" MaxHeight="54" Margin="0,0,0,6"/>
                             <TextBlock x:Name="TxtStatus" Text="Haz&#x0131;r" FontSize="12" FontWeight="SemiBold" Foreground="#FAFAFA" TextTrimming="CharacterEllipsis" Margin="0,0,0,8"/>
                             <ProgressBar x:Name="ProgressBarMain" Height="8" Minimum="0" Maximum="100" Value="0" Background="{DynamicResource LogBg}" Foreground="{DynamicResource AccentColor}" BorderThickness="0"/>
                         </StackPanel>
@@ -5201,7 +5276,8 @@ function Start-IconPreloader {
             try {
                 $hash = [System.BitConverter]::ToString([System.Security.Cryptography.MD5]::Create().ComputeHash([System.Text.Encoding]::UTF8.GetBytes($u))).Replace("-", "")
                 $file = Join-Path $IconDir "$hash.png"
-                if ((Test-Path $file) -and ((Get-Item $file).Length -gt 0)) { continue }
+                $cached = Get-Item -LiteralPath $file -ErrorAction SilentlyContinue
+                if ($cached -and $cached.Length -gt 100 -and $cached.LastWriteTimeUtc -gt [datetime]::UtcNow.AddDays(-30)) { continue }
 
                 if ($null -eq $wc) {
                     $wc = New-Object System.Net.WebClient
@@ -5215,7 +5291,11 @@ function Start-IconPreloader {
                     $tmpFile = "$file.$PID.$([System.Threading.Thread]::CurrentThread.ManagedThreadId).tmp"
                     try {
                         [System.IO.File]::WriteAllBytes($tmpFile, $bytes)
-                        [System.IO.File]::Move($tmpFile, $file)
+                        if ($cached) {
+                            [IO.File]::Replace($tmpFile,$file,[System.Management.Automation.Language.NullString]::Value)
+                        } else {
+                            [IO.File]::Move($tmpFile, $file)
+                        }
                         $sync.IconFailures.Remove($u)
                     } catch {
                         try { if (Test-Path $tmpFile) { Remove-Item $tmpFile -Force -ErrorAction SilentlyContinue } } catch {}
@@ -5354,71 +5434,68 @@ function Test-StoreProductId([string]$pkgId) {
 
 $script:WingetMissingMessage = "[!] winget bulunamadi. Microsoft Store'dan 'App Installer' paketini guncelleyin ve tekrar deneyin."
 
-# --- CLI / KOMUT SATIRI PRESET MODU ---
-# Dot-source edildiginde $args bos olabilir; ana yukleyici argumanlari
-# $script:PetraArgs icine koyar (tek dosya build'de $args dogrudan dolu gelir).
+# CLI-only application presets.
+$script:AppPresets = [ordered]@{
+    Standard = @(
+        'Google.Chrome', '7zip.7zip', 'VideoLAN.VLC', 'SumatraPDF.SumatraPDF',
+        'TheDocumentFoundation.LibreOffice', 'voidtools.Everything', 'ShareX.ShareX'
+    )
+    Gamer = @(
+        'Valve.Steam', 'EpicGames.EpicGamesLauncher', 'Discord.Discord',
+        '7zip.7zip', 'Microsoft.VCRedist.2015+.x64', 'Microsoft.VCRedist.2015+.x86'
+    )
+    Dev = @(
+        'Microsoft.VisualStudioCode', 'Git.Git', 'GitHub.cli', 'OpenJS.NodeJS.LTS',
+        'Python.Python.3.13', 'Microsoft.WindowsTerminal', 'Microsoft.PowerShell', '7zip.7zip'
+    )
+}
+
+function Resolve-AppPreset([string]$name) {
+    switch ($name.Trim().ToLowerInvariant().Replace([char]0x015F, [char]'s').Replace([string][char]0x0130, 'i')) {
+        'standard'    { return 'Standard' }
+        'standart'    { return 'Standard' }
+        'gamer'       { return 'Gamer' }
+        'oyuncu'      { return 'Gamer' }
+        'dev'         { return 'Dev' }
+        'gelistirici' { return 'Dev' }
+    }
+}
+
 $cliArgs = @($args)
 if ($cliArgs.Count -eq 0 -and $script:PetraArgs) { $cliArgs = @($script:PetraArgs) }
-if ($cliArgs.Count -gt 0 -and $cliArgs[0]) {
-    $presetArg = ([string]$cliArgs[0]).ToLowerInvariant()
-    $cliIds = @()
-    if ($presetArg -match "umut") {
-        $cliIds = @(
-            "TheBrowserCompany.Arc", "Brave.Brave", "Discord.Discord", "Valve.Steam",
-            "EpicGames.EpicGamesLauncher", "ElectronicArts.EADesktop", "SteelSeries.GG",
-            "PrismLauncher.PrismLauncher", "VideoLAN.VLC", "OBSProject.OBSStudio",
-            "Spotify.Spotify", "Microsoft.VisualStudioCode", "Git.Git", "7zip.7zip",
-            "RARLab.WinRAR", "voidtools.Everything", "Microsoft.PowerToys",
-            "Google.Drive", "AnyDeskSoftwareGmbH.AnyDesk", "TechPowerUp.NVCleanstall",
-            "WinsiderSS.SystemInformer", "AntibodySoftware.WizTree"
-        )
-    } elseif ($presetArg -match "gamer|oyuncu") {
-        $cliIds = @(
-            "TheBrowserCompany.Arc", "Brave.Brave", "Discord.Discord", "Valve.Steam",
-            "EpicGames.EpicGamesLauncher", "ElectronicArts.EADesktop", "GOG.Galaxy",
-            "Ubisoft.Connect", "Blizzard.BattleNet", "SteelSeries.GG", "Logitech.GHUB",
-            "Guru3D.Afterburner", "Guru3D.RTSS", "Playnite.Playnite", "PrismLauncher.PrismLauncher",
-            "Modrinth.ModrinthApp", "VideoLAN.VLC", "OBSProject.OBSStudio", "7zip.7zip",
-            "Spotify.Spotify", "TechPowerUp.NVCleanstall", "BitSum.ProcessLasso"
-        )
-    } elseif ($presetArg -match "dev|gelistirici") {
-        $cliIds = @(
-            "TheBrowserCompany.Arc", "Microsoft.VisualStudioCode", "Anysphere.Cursor",
-            "Git.Git", "GitHub.GitHubDesktop", "GitHub.cli", "OpenJS.NodeJS.LTS",
-            "Python.Python.3.12", "Microsoft.WindowsTerminal", "Microsoft.PowerShell",
-            "Docker.DockerDesktop", "Postman.Postman", "Bruno.Bruno", "Notepad++.Notepad++",
-            "JetBrains.Toolbox", "7zip.7zip", "Microsoft.PowerToys", "WinSCP.WinSCP", "PuTTY.PuTTY"
-        )
-    } elseif ($presetArg -match "standart|standard") {
-        $cliIds = @(
-            "Google.Chrome", "Brave.Brave", "7zip.7zip", "RARLab.WinRAR", "VideoLAN.VLC",
-            "Spotify.Spotify", "Discord.Discord", "voidtools.Everything", "Skillbrains.Lightshot",
-            "ShareX.ShareX", "Adobe.Acrobat.Reader.64-bit", "SumatraPDF.SumatraPDF",
-            "TheDocumentFoundation.LibreOffice", "Microsoft.VCRedist.2015+.x64", "Microsoft.VCRedist.2015+.x86"
-        )
-    }
-    if ($cliIds.Count -gt 0) {
-        $script:PetraCliOnly = $true
-        if (-not (Test-WingetAvailable)) {
-            Write-Host "[HATA] winget bulunamadi. Microsoft Store'dan 'App Installer' paketini guncelleyin." -ForegroundColor Red
-            return
-        }
-        Write-Host "[+] CLI Preset Kurulumu Baslatiliyor: $presetArg" -ForegroundColor Cyan
-        foreach ($rawId in $cliIds) {
-            $id = Resolve-WingetId $rawId
-            Write-Host " -> Kuruluyor: $id" -ForegroundColor Yellow
-            if (Test-StoreProductId $id) {
-                winget install --id $id --source msstore --silent --accept-package-agreements --accept-source-agreements
-            } else {
-                winget install --id $id -e --silent --accept-package-agreements --accept-source-agreements
-            }
-            if ($LASTEXITCODE -ne 0) {
-                Write-Warning "Kurulum uyarisi ($id) - Cikis Kodu: $LASTEXITCODE"
-            }
-        }
-        Write-Host "[OK] CLI Kurulumu Tamamlandi!" -ForegroundColor Green
+if ($cliArgs.Count -gt 0) {
+    $script:PetraCliOnly = $true
+    $presetArg = Resolve-AppPreset $cliArgs[0]
+    if (-not $presetArg -or $cliArgs.Count -ne 1) {
+        Write-Warning 'Gecersiz paket. Kullanilabilir paketler: standart, oyuncu, gelistirici.'
         return
     }
+    $cliIds = $script:AppPresets[$presetArg]
+    $failed = 0
+    if (-not (Test-WingetAvailable)) {
+        Write-Host "[HATA] winget bulunamadi. Microsoft Store'dan 'App Installer' paketini guncelleyin." -ForegroundColor Red
+        return
+    }
+    Write-Host "[+] CLI Preset Kurulumu Baslatiliyor: $presetArg" -ForegroundColor Cyan
+    foreach ($rawId in $cliIds) {
+        $id = Resolve-WingetId $rawId
+        Write-Host " -> Kuruluyor: $id" -ForegroundColor Yellow
+        if (Test-StoreProductId $id) {
+            winget install --id $id --source msstore --silent --accept-package-agreements --accept-source-agreements
+        } else {
+            winget install --id $id -e --silent --accept-package-agreements --accept-source-agreements
+        }
+        if ($LASTEXITCODE -ne 0) {
+            $failed++
+            Write-Warning "Kurulum uyarisi ($id) - Cikis Kodu: $LASTEXITCODE"
+        }
+    }
+    if ($failed) {
+        Write-Warning "$failed kurulum basarisiz veya tamamlanamadi."
+    } else {
+        Write-Host "[OK] CLI Kurulumu Tamamlandi!" -ForegroundColor Green
+    }
+    return
 }
 
 Add-Type -AssemblyName PresentationFramework
@@ -5584,6 +5661,10 @@ function Set-ThemeRef($element, $property, [string]$key) {
 function Set-PetraThemeResources {
     if (-not $script:window -or -not $script:Theme) { return }
     foreach ($prop in $script:Theme.PSObject.Properties) {
+        if ($prop.Name -eq 'AccentColor' -and $script:AccentOverride) {
+            $script:window.Resources['AccentColor'] = Get-Brush $script:AccentOverride
+            continue
+        }
         if ($prop.Name -eq "Name") { continue }
         try { $script:window.Resources[$prop.Name] = Get-Brush ([string]$prop.Value) } catch {}
     }
@@ -5602,6 +5683,14 @@ function Update-ThemeButtonVisual {
 
 function Find-PanelScrollViewer($panel) {
     if (-not $panel) { return $null }
+    if ($panel -is [Windows.Controls.ListBox]) {
+        $panel.ApplyTemplate() | Out-Null
+        $child = $panel
+        while ([Windows.Media.VisualTreeHelper]::GetChildrenCount($child)) {
+            $child = [Windows.Media.VisualTreeHelper]::GetChild($child,0)
+            if ($child -is [Windows.Controls.ScrollViewer]) { return $child }
+        }
+    }
     $node = $panel
     while ($node) {
         if ($node -is [System.Windows.Controls.ScrollViewer]) { return $node }
@@ -5947,11 +6036,7 @@ $script:BtnNavBloatware = $script:window.FindName("BtnNavBloatware")
 $script:BtnNavTools     = $script:window.FindName("BtnNavTools")
 $script:BtnNavConfig    = $script:window.FindName("BtnNavConfig")
 
-# Sol Panel Preset ve Geri Yukleme Butonlari
-$script:BtnPresetUmut     = $script:window.FindName("BtnPresetUmut")
-$script:BtnPresetGamer    = $script:window.FindName("BtnPresetGamer")
-$script:BtnPresetDev      = $script:window.FindName("BtnPresetDev")
-$script:BtnPresetStandard = $script:window.FindName("BtnPresetStandard")
+# Sol Panel Geri Yukleme Butonlari
 $script:BtnClearSelection = $script:window.FindName("BtnClearSelection")
 $script:BtnRestorePoint   = $script:window.FindName("BtnRestorePoint")
 
@@ -6070,8 +6155,6 @@ $script:BtnTheme          = $script:window.FindName("BtnTheme")
 $script:BtnThemeCollapsed = $script:window.FindName("BtnThemeCollapsed")
 $script:BtnNavGroupModules = $script:window.FindName("BtnNavGroupModules")
 $script:NavGroupModules    = $script:window.FindName("NavGroupModules")
-$script:BtnNavGroupPresets = $script:window.FindName("BtnNavGroupPresets")
-$script:NavGroupPresets    = $script:window.FindName("NavGroupPresets")
 
 # LogColumn FindName ile bulunamazsa ana Grid'in 3. sutununu kullan.
 if (-not $script:LogColumn) {
@@ -6121,6 +6204,20 @@ function Get-LogLineColor([string]$line) {
 
 function Add-UiLogLine([string]$line) {
     if (-not $script:TxtLog) { return }
+    if ($script:NoticeTimer -and $line -match '\[(OK|HATA|!|APPLY|UNDO)\]') {
+        $script:Notice.Text = $line
+        $script:Notice.Foreground = Get-Brush (Get-LogLineColor $line)
+        $script:Notice.Visibility = 'Visible'
+        $script:NoticeTimer.Stop()
+        $script:NoticeTimer.Start()
+        try {
+            [void][IO.Directory]::CreateDirectory((Get-PetraSettingsDir))
+            if ([IO.File]::Exists($script:HistoryPath) -and (Get-Item -LiteralPath $script:HistoryPath).Length -gt 1MB) {
+                [IO.File]::WriteAllText($script:HistoryPath,'')
+            }
+            [IO.File]::AppendAllText($script:HistoryPath,((Get-Date -Format yyyy-MM-dd) + " $line" + [Environment]::NewLine))
+        } catch { $script:Notice.ToolTip = $_.Exception.Message }
+    }
     $doc = $script:TxtLog.Document
     $para = New-Object System.Windows.Documents.Paragraph
     $para.Margin = New-Object System.Windows.Thickness(0)
@@ -6214,6 +6311,10 @@ function Start-BackgroundTask([string]$TaskName, [hashtable]$Params, [scriptbloc
             }
             Log-Bg "[*] Winget uzerinden sistemde kurulu uygulamalar yenileniyor..."
             $rawList = (winget list --accept-source-agreements 2>$null) -join "`n"
+            if ($LASTEXITCODE -ne 0) { throw "winget list: $LASTEXITCODE" }
+            $updates = (winget upgrade --accept-source-agreements --disable-interactivity 2>$null) -join "`n"
+            $updatesOK = $LASTEXITCODE -in @(0,-1978335189)
+            $available = @{}
             $found = @{}
             $boundaryOpts = [System.Text.RegularExpressions.RegexOptions]::IgnoreCase -bor [System.Text.RegularExpressions.RegexOptions]::CultureInvariant
             foreach ($id in $sync.AllAppIds) {
@@ -6221,11 +6322,13 @@ function Start-BackgroundTask([string]$TaskName, [hashtable]$Params, [scriptbloc
                 $pattern = "(?<![A-Za-z0-9._+\-])$escapedId(?![A-Za-z0-9._+\-])"
                 if ([regex]::IsMatch($rawList, $pattern, $boundaryOpts)) {
                     $found[$id] = $true
+                    if ($updatesOK -and [regex]::IsMatch($updates, $pattern, $boundaryOpts)) { $available[$id] = $true }
                 }
             }
-            # Paylasilan tabloyu yerinde guncelle (runspace'ler arasi referans yarisi olmasin).
-            $sync.InstalledApps.Clear()
-            foreach ($foundId in $found.Keys) { $sync.InstalledApps[$foundId] = $true }
+            $sync.InstalledApps = [hashtable]::Synchronized($found)
+            $sync.Available = $available
+            $sync.ScanTime = Get-Date
+            $sync.UpdatesOK = $updatesOK
             $sync.RenderRequested = $true
             Log-Bg ("[OK] Kurulu uygulama listesi yenilendi (" + $found.Count + " kurulu paket).")
         }
@@ -6332,12 +6435,11 @@ function Start-BackgroundTask([string]$TaskName, [hashtable]$Params, [scriptbloc
         } catch {
             Log-Bg ("[HATA] " + $_.Exception.Message)
         } finally {
-            $sync.IsBusy = $false
             Status-Bg "Hazir" 100
         }
     })
     try {
-        $null = $ps.BeginInvoke()
+        $script:PetraJob = @{ Shell=$ps; Space=$rs; Handle=$ps.BeginInvoke() }
     } catch {
         $sync.IsBusy = $false
         Write-UiLog ("[HATA] Arka plan gorevi baslatilamadi: " + $_.Exception.Message)
@@ -6345,17 +6447,22 @@ function Start-BackgroundTask([string]$TaskName, [hashtable]$Params, [scriptbloc
         try { $ps.Dispose() } catch {}
         return
     }
-    $null = Register-ObjectEvent -InputObject $ps -EventName InvocationStateChanged -Action {
-        if ($EventArgs.InvocationStateInfo.State -in @('Completed', 'Failed', 'Stopped')) {
-            try {
-                if ($Sender.Runspace) {
-                    $Sender.Runspace.Close()
-                    $Sender.Runspace.Dispose()
-                }
-                $Sender.Dispose()
-            } catch {}
-            Unregister-Event -SubscriptionId $EventSubscriber.SubscriptionId -ErrorAction SilentlyContinue
-        }
+}
+
+# Complete on the dispatcher after the final queued row has been rendered.
+function Complete-PetraJob {
+    $job = $script:PetraJob
+    if (!$job -or !$job.Handle.IsCompleted -or $sync.UiQueue.Count) { return }
+    try {
+        $null = $job.Shell.EndInvoke($job.Handle)
+    } catch {
+        Write-UiLog "[HATA] $($_.Exception.Message)"
+    } finally {
+        $script:PetraJob = $null
+        $sync.IsBusy = $false
+        $job.Shell.Dispose()
+        $job.Space.Dispose()
+        Receive-PetraMessage @{Kind='finished'}
     }
 }
 
@@ -6376,12 +6483,10 @@ $script:FeatureCards      = @{}
 $script:BloatCards        = @{}
 $script:CategoryButtons   = @{}
 $script:ActiveCategory    = "ALL"
-$script:ActiveTab         = "Apps"
-$script:ActiveAppPresetIds = @()
+$script:ActiveTab         = "Home"
 # Profil (preset) tarafindan secilenler ile kullanicinin elle sectigi ogeleri
 # ayirt eder. Profil degisiminde onceki profil secimleri kalkarken manuel
 # secimler korunur.
-$script:ManualAppSelections   = @{}
 $script:ManualTweakSelections = @{}
 $script:SuppressManualTracking = $false
 
@@ -6485,6 +6590,9 @@ function Update-AllSelectionCounts {
 # --- SEKME GECIS MOTORU ---
 function Switch-Tab([string]$tabName) {
     $script:ActiveTab = $tabName
+    $script:ViewLicense.Visibility = if ($tabName -eq 'License') { 'Visible' } else { 'Collapsed' }
+    $script:ViewHome.Visibility = if ($tabName -eq 'Home') { 'Visible' } else { 'Collapsed' }
+    if ($tabName -eq 'Apps' -and !$script:AppsBuilt) { Render-Apps }
     $script:ViewApps.Visibility      = if ($tabName -eq "Apps")      { "Visible" } else { "Collapsed" }
     $script:ViewTweaks.Visibility    = if ($tabName -eq "Tweaks")    { "Visible" } else { "Collapsed" }
     $script:ViewFeatures.Visibility  = if ($tabName -eq "Features")  { "Visible" } else { "Collapsed" }
@@ -6493,6 +6601,8 @@ function Switch-Tab([string]$tabName) {
     $script:ViewConfig.Visibility    = if ($tabName -eq "Config")    { "Visible" } else { "Collapsed" }
 
     $navMap = @{
+        "License"   = $script:BtnNavLicense
+        "Home"      = $script:BtnNavHome
         "Apps"      = $script:BtnNavApps
         "Tweaks"    = $script:BtnNavTweaks
         "Features"  = $script:BtnNavFeatures
@@ -6515,25 +6625,11 @@ function Switch-Tab([string]$tabName) {
 }
 
 # --- SOL MENU AKORDEON GRUPLARI ---
-function Set-NavGroupState([string]$group, [bool]$expanded) {
-    if ($group -eq "Modules") {
-        if ($script:NavGroupModules) { $script:NavGroupModules.Visibility = if ($expanded) { "Visible" } else { "Collapsed" } }
-        if ($script:BtnNavGroupModules) { $script:BtnNavGroupModules.Content = if ($expanded) { Decode-U "\u25BE MOD\u00DCLLER" } else { Decode-U "\u25B8 MOD\u00DCLLER" } }
-    } else {
-        if ($script:NavGroupPresets) { $script:NavGroupPresets.Visibility = if ($expanded) { "Visible" } else { "Collapsed" } }
-        if ($script:BtnNavGroupPresets) { $script:BtnNavGroupPresets.Content = if ($expanded) { Decode-U "\u25BE HAZIR PAKETLER" } else { Decode-U "\u25B8 HAZIR PAKETLER" } }
-    }
-}
 if ($script:BtnNavGroupModules) {
     $script:BtnNavGroupModules.Add_Click({
-        $isOpen = ($script:NavGroupModules.Visibility -eq "Visible")
-        Set-NavGroupState "Modules" (-not $isOpen)
-    })
-}
-if ($script:BtnNavGroupPresets) {
-    $script:BtnNavGroupPresets.Add_Click({
-        $isOpen = ($script:NavGroupPresets.Visibility -eq "Visible")
-        Set-NavGroupState "Presets" (-not $isOpen)
+        $expanded = $script:NavGroupModules.Visibility -ne "Visible"
+        $script:NavGroupModules.Visibility = if ($expanded) { "Visible" } else { "Collapsed" }
+        $script:BtnNavGroupModules.Content = if ($expanded) { Decode-U "\u25BE MOD\u00DCLLER" } else { Decode-U "\u25B8 MOD\u00DCLLER" }
     })
 }
 
@@ -6606,6 +6702,15 @@ function Initialize-CategoryPills {
     [void]$script:CategoryButtonPanel.Children.Add($btnInst)
     $script:CategoryButtons["INSTALLED"] = $btnInst
 
+    foreach ($key in 'FAVORITES','SELECTED','MISSING','UPDATES') {
+        $btn = New-Object System.Windows.Controls.Button
+        $btn.Style = $script:window.FindResource("CatPillStyle")
+        $btn.Content = Decode-U (@{FAVORITES='\u2605 Favoriler'; SELECTED='Se\u00e7ili'; MISSING='Kurulu de\u011fil'; UPDATES='G\u00fcncellenebilir'}[$key])
+        $btn.Tag = $key
+        $btn.Add_Click({ param($sender,$e) Open-PetraFilter $sender.Tag })
+        [void]$script:CategoryButtonPanel.Children.Add($btn)
+        $script:CategoryButtons[$key] = $btn
+    }
     foreach ($cat in $script:AppCategories) {
         $cName = $cat.Category
         $btn = New-Object System.Windows.Controls.Button
@@ -6751,8 +6856,6 @@ function Render-InstalledStrip {
             $pkgId = [string]$sender.Tag
             $newState = -not ($script:SelectedApps[$pkgId] -eq $true)
             $script:SelectedApps[$pkgId] = $newState
-            if ($newState) { $script:ManualAppSelections[$pkgId] = $true }
-            else { [void]$script:ManualAppSelections.Remove($pkgId) }
             if ($script:AllAppCheckboxes.ContainsKey($pkgId)) {
                 $script:AllAppCheckboxes[$pkgId].IsChecked = $newState
             }
@@ -6804,7 +6907,7 @@ function Build-AppsUI {
     $script:IconRefreshDone = $false
     $script:IconRefreshSeen = -1
     Render-InstalledStrip
-    $script:MainStackPanel.Children.Clear()
+    $script:MainStackPanel.Items.Clear()
     $script:AppCheckboxes.Clear()
     $script:AllAppCheckboxes.Clear()
     $script:AppCards.Clear()
@@ -6820,207 +6923,219 @@ function Build-AppsUI {
         $catHeader.FontWeight = "Bold"
         Set-ThemeRef $catHeader "Foreground" "AccentColor"
         $catHeader.Margin = New-Object System.Windows.Thickness(6, 18, 6, 8)
-        [void]$script:MainStackPanel.Children.Add($catHeader)
 
-        $wrap = New-Object System.Windows.Controls.Primitives.UniformGrid
-        $wrap.Columns = 2
 
         $groupCards = @()
         foreach ($app in $cat.Apps) {
-            $isInstalled = ($sync.InstalledApps -and $sync.InstalledApps[$app.Id] -eq $true)
-
-            $card = New-Object System.Windows.Controls.Border
-            Set-ThemeRef $card "Background" "CardBg"
-            if ($isInstalled) { Set-ThemeRef $card "BorderBrush" "SuccessBorder" }
-            else { Set-ThemeRef $card "BorderBrush" "BorderBrushColor" }
-            $card.BorderThickness = New-Object System.Windows.Thickness(1)
-            $card.CornerRadius = New-Object System.Windows.CornerRadius(8)
-            $card.Padding = New-Object System.Windows.Thickness(12, 10, 12, 10)
-            $card.Margin = New-Object System.Windows.Thickness(5)
-            $card.Cursor = [System.Windows.Input.Cursors]::Hand
-            $script:AppCards[$app.Id] = $card
-            if ($script:SelectedApps[$app.Id] -eq $true) {
-                Set-ThemeRef $card "Background" "SelectedBg"
-                Set-ThemeRef $card "BorderBrush" "SelectedBorder"
-                $card.BorderThickness = New-Object System.Windows.Thickness(1.5)
-            }
-
-            $rowGrid = New-Object System.Windows.Controls.Grid
-            $colIcon = New-Object System.Windows.Controls.ColumnDefinition
-            $colIcon.Width = New-Object System.Windows.GridLength(54)
-            $colText = New-Object System.Windows.Controls.ColumnDefinition
-            $colText.Width = New-Object System.Windows.GridLength(1, [System.Windows.GridUnitType]::Star)
-            [void]$rowGrid.ColumnDefinitions.Add($colIcon)
-            [void]$rowGrid.ColumnDefinitions.Add($colText)
-
-            $leftStack = New-Object System.Windows.Controls.StackPanel
-            $leftStack.HorizontalAlignment = "Center"
-            $leftStack.VerticalAlignment = "Top"
-            $leftStack.Margin = New-Object System.Windows.Thickness(0, 1, 8, 0)
-
-            $iconHost = New-Object System.Windows.Controls.Grid
-            $iconHost.Width = 40
-            $iconHost.Height = 40
-            $iconHost.HorizontalAlignment = "Center"
-
-            $fallbackBorder = New-Object System.Windows.Controls.Border
-            Set-ThemeRef $fallbackBorder "Background" "HoverBg"
-            if ($isInstalled) { $fallbackBorder.BorderBrush = Get-Brush "#22543D" }
-            else { Set-ThemeRef $fallbackBorder "BorderBrush" "BorderBrushColor" }
-            $fallbackBorder.BorderThickness = New-Object System.Windows.Thickness(1)
-            $fallbackBorder.CornerRadius = New-Object System.Windows.CornerRadius(6)
-
-            $cleanName = ([string]$app.Name).TrimStart('.')
-            $initialChar = if ($cleanName.Length -gt 0) { $cleanName.Substring(0, 1).ToUpperInvariant() } else { "A" }
-            $fallbackText = New-Object System.Windows.Controls.TextBlock
-            $fallbackText.Text = $initialChar
-            $fallbackText.FontSize = 14
-            $fallbackText.FontWeight = "Bold"
-            if ($isInstalled) { Set-ThemeRef $fallbackText "Foreground" "SuccessFg" }
-            else { Set-ThemeRef $fallbackText "Foreground" "AccentColor" }
-            $fallbackText.HorizontalAlignment = "Center"
-            $fallbackText.VerticalAlignment = "Center"
-            $fallbackBorder.Child = $fallbackText
-            [void]$iconHost.Children.Add($fallbackBorder)
-
-            if ($app.PSObject.Properties["Icon"] -and -not [string]::IsNullOrWhiteSpace($app.Icon)) {
-                $logoImg = New-Object System.Windows.Controls.Image
-                $logoImg.Width = 30
-                $logoImg.Height = 30
-                $logoImg.Stretch = [System.Windows.Media.Stretch]::Uniform
-                $logoImg.HorizontalAlignment = "Center"
-                $logoImg.VerticalAlignment = "Center"
-                [System.Windows.Media.RenderOptions]::SetBitmapScalingMode($logoImg, [System.Windows.Media.BitmapScalingMode]::HighQuality)
-                $logoImg.Visibility = "Collapsed"
-                [void]$iconHost.Children.Add($logoImg)
-
-                $cachedSource = Get-CachedImageSource $app.Icon
-                if ($cachedSource) {
-                    $logoImg.Source = $cachedSource
-                    $logoImg.Visibility = "Visible"
-                    $fallbackBorder.Visibility = "Collapsed"
-                } else {
-                    $fallbackBorder.Visibility = "Visible"
-                }
-                [void]$script:IconTargets.Add(@{ Url = $app.Icon; Image = $logoImg; Fallback = $fallbackBorder })
-            }
-            [void]$leftStack.Children.Add($iconHost)
-
-            $instBadge = New-Object System.Windows.Controls.Border
-            Set-ThemeRef $instBadge "Background" "SuccessBg"
-            Set-ThemeRef $instBadge "BorderBrush" "SuccessBorder"
-            $instBadge.BorderThickness = New-Object System.Windows.Thickness(1)
-            $instBadge.CornerRadius = New-Object System.Windows.CornerRadius(3)
-            $instBadge.Padding = New-Object System.Windows.Thickness(3, 1, 3, 1)
-            $instBadge.Margin = New-Object System.Windows.Thickness(0, 4, 0, 0)
-            $instBadge.HorizontalAlignment = "Center"
-            $instBadge.Visibility = if ($isInstalled) { "Visible" } else { "Collapsed" }
-
-            $instBadgeTxt = New-Object System.Windows.Controls.TextBlock
-            $instBadgeTxt.Text = Decode-U "Y\u00FCkl\u00FC"
-            $instBadgeTxt.FontSize = 9
-            $instBadgeTxt.FontWeight = "Bold"
-            Set-ThemeRef $instBadgeTxt "Foreground" "SuccessFg"
-            $instBadgeTxt.HorizontalAlignment = "Center"
-            $instBadge.Child = $instBadgeTxt
-            [void]$leftStack.Children.Add($instBadge)
-
-            [System.Windows.Controls.Grid]::SetColumn($leftStack, 0)
-            [void]$rowGrid.Children.Add($leftStack)
-
-            # Sag Metin ve CheckBox Alani
-            $sp = New-Object System.Windows.Controls.StackPanel
-            [System.Windows.Controls.Grid]::SetColumn($sp, 1)
-
-            $cb = New-Object System.Windows.Controls.CheckBox
-            $cb.Tag = $app.Id
-            $cb.IsChecked = ($script:SelectedApps[$app.Id] -eq $true)
-            if ($isInstalled) { Set-ThemeRef $cb "Foreground" "SuccessFg" }
-            else { $cb.Foreground = Get-Brush "#F4F4F5" }
-            $cb.FontWeight = "SemiBold"
-            $cb.FontSize = 13
-            $cb.Content = $app.Name
-
-            $cb.Add_Checked({
-                param($s, $e)
-                $appId = [string]$s.Tag
-                $script:SelectedApps[$appId] = $true
-                if (-not $script:SuppressManualTracking) { $script:ManualAppSelections[$appId] = $true }
-                Update-AppCardVisual $appId
-                Update-AllSelectionCounts
+            # Realize only rows requested by the virtualizing ListBox.
+            $slot = [Windows.Controls.Border]::new()
+            $slot.MinHeight = 98
+            $slot.Tag = $app
+            $slot.Add_Loaded({
+                param($sender,$e)
+                if (!$sender.Child) { Initialize-AppCard $sender }
             })
-            $cb.Add_Unchecked({
-                param($s, $e)
-                $appId = [string]$s.Tag
-                $script:SelectedApps[$appId] = $false
-                if (-not $script:SuppressManualTracking) { [void]$script:ManualAppSelections.Remove($appId) }
-                Update-AppCardVisual $appId
-                Update-AllSelectionCounts
-            })
-
-            $descBlock = New-Object System.Windows.Controls.TextBlock
-            $descBlock.Text = $app.Description
-            $descBlock.FontSize = 11
-            Set-ThemeRef $descBlock "Foreground" "TextMuted"
-            $descBlock.TextWrapping = "Wrap"
-            $descBlock.Margin = New-Object System.Windows.Thickness(22, 2, 0, 0)
-
-            $idBlock = New-Object System.Windows.Controls.TextBlock
-            $idBlock.Text = $app.Id
-            $idBlock.FontSize = 10
-            Set-ThemeRef $idBlock "Foreground" "TextDim"
-            $idBlock.Margin = New-Object System.Windows.Thickness(22, 2, 0, 0)
-
-            [void]$sp.Children.Add($cb)
-            [void]$sp.Children.Add($descBlock)
-            [void]$sp.Children.Add($idBlock)
-            [void]$rowGrid.Children.Add($sp)
-
-            $card.Child = $rowGrid
-            $card.Tag = $cb
-
-            $card.Add_MouseLeftButtonUp({
-                param($sender, $e)
-                if ($e.OriginalSource -isnot [System.Windows.Controls.Primitives.ToggleButton]) {
-                    $innerCb = $sender.Tag
-                    if ($innerCb) {
-                        $innerCb.IsChecked = -not $innerCb.IsChecked
-                    }
-                }
-            })
-
-            # Hover: yumusak yukselme/parlama hissi (arka plan + kenar rengi)
-            $card.Add_MouseEnter({
-                param($sender, $e)
-                $cid = [string]$sender.Tag.Tag
-                if ($script:SelectedApps[$cid] -ne $true) {
-                    Set-ThemeRef $sender "Background" "HoverBg"
-                    Set-ThemeRef $sender "BorderBrush" "AccentColor"
-                }
-            })
-            $card.Add_MouseLeave({
-                param($sender, $e)
-                Update-AppCardVisual ([string]$sender.Tag.Tag)
-            })
-
-            [void]$wrap.Children.Add($card)
-            $script:AllAppCheckboxes[$app.Id] = $cb
-            $script:AppCardMeta[$app.Id] = @{
-                Badge          = $instBadge
-                Cb             = $cb
-                FallbackBorder = $fallbackBorder
-                FallbackText   = $fallbackText
-            }
-            $groupCards += @{ App = $app; Card = $card }
+            $groupCards += @{ App = $app; Card = $slot }
         }
-        [void]$script:MainStackPanel.Children.Add($wrap)
+
         $script:AppCategoryGroups += @{
             Name   = $catName
             Header = $catHeader
-            Wrap   = $wrap
+
             Cards  = $groupCards
         }
     }
+}
+
+function Initialize-AppCard($slot) {
+    $app = $slot.Tag
+    $isInstalled = ($sync.InstalledApps -and $sync.InstalledApps[$app.Id] -eq $true)
+
+    $card = New-Object System.Windows.Controls.Border
+    Set-ThemeRef $card "Background" "CardBg"
+    if ($isInstalled) { Set-ThemeRef $card "BorderBrush" "SuccessBorder" }
+    else { Set-ThemeRef $card "BorderBrush" "BorderBrushColor" }
+    $card.BorderThickness = New-Object System.Windows.Thickness(1)
+    $card.CornerRadius = New-Object System.Windows.CornerRadius(8)
+    $card.Padding = New-Object System.Windows.Thickness(12, 10, 12, 10)
+    $card.Margin = New-Object System.Windows.Thickness(5)
+    $card.Cursor = [System.Windows.Input.Cursors]::Hand
+    $script:AppCards[$app.Id] = $card
+    if ($script:SelectedApps[$app.Id] -eq $true) {
+        Set-ThemeRef $card "Background" "SelectedBg"
+        Set-ThemeRef $card "BorderBrush" "SelectedBorder"
+        $card.BorderThickness = New-Object System.Windows.Thickness(1.5)
+    }
+
+    $rowGrid = New-Object System.Windows.Controls.Grid
+    $colIcon = New-Object System.Windows.Controls.ColumnDefinition
+    $colIcon.Width = New-Object System.Windows.GridLength(54)
+    $colText = New-Object System.Windows.Controls.ColumnDefinition
+    $colText.Width = New-Object System.Windows.GridLength(1, [System.Windows.GridUnitType]::Star)
+    [void]$rowGrid.ColumnDefinitions.Add($colIcon)
+    [void]$rowGrid.ColumnDefinitions.Add($colText)
+
+    $leftStack = New-Object System.Windows.Controls.StackPanel
+    $leftStack.HorizontalAlignment = "Center"
+    $leftStack.VerticalAlignment = "Top"
+    $leftStack.Margin = New-Object System.Windows.Thickness(0, 1, 8, 0)
+
+    $iconHost = New-Object System.Windows.Controls.Grid
+    $iconHost.Width = 40
+    $iconHost.Height = 40
+    $iconHost.HorizontalAlignment = "Center"
+
+    $fallbackBorder = New-Object System.Windows.Controls.Border
+    Set-ThemeRef $fallbackBorder "Background" "HoverBg"
+    if ($isInstalled) { $fallbackBorder.BorderBrush = Get-Brush "#22543D" }
+    else { Set-ThemeRef $fallbackBorder "BorderBrush" "BorderBrushColor" }
+    $fallbackBorder.BorderThickness = New-Object System.Windows.Thickness(1)
+    $fallbackBorder.CornerRadius = New-Object System.Windows.CornerRadius(6)
+
+    $cleanName = ([string]$app.Name).TrimStart('.')
+    $initialChar = if ($cleanName.Length -gt 0) { $cleanName.Substring(0, 1).ToUpperInvariant() } else { "A" }
+    $fallbackText = New-Object System.Windows.Controls.TextBlock
+    $fallbackText.Text = $initialChar
+    $fallbackText.FontSize = 14
+    $fallbackText.FontWeight = "Bold"
+    if ($isInstalled) { Set-ThemeRef $fallbackText "Foreground" "SuccessFg" }
+    else { Set-ThemeRef $fallbackText "Foreground" "AccentColor" }
+    $fallbackText.HorizontalAlignment = "Center"
+    $fallbackText.VerticalAlignment = "Center"
+    $fallbackBorder.Child = $fallbackText
+    [void]$iconHost.Children.Add($fallbackBorder)
+
+    if ($app.PSObject.Properties["Icon"] -and -not [string]::IsNullOrWhiteSpace($app.Icon)) {
+        $logoImg = New-Object System.Windows.Controls.Image
+        $logoImg.Width = 30
+        $logoImg.Height = 30
+        $logoImg.Stretch = [System.Windows.Media.Stretch]::Uniform
+        $logoImg.HorizontalAlignment = "Center"
+        $logoImg.VerticalAlignment = "Center"
+        [System.Windows.Media.RenderOptions]::SetBitmapScalingMode($logoImg, [System.Windows.Media.BitmapScalingMode]::HighQuality)
+        $logoImg.Visibility = "Collapsed"
+        [void]$iconHost.Children.Add($logoImg)
+
+        $cachedSource = Get-CachedImageSource $app.Icon
+        if ($cachedSource) {
+            $logoImg.Source = $cachedSource
+            $logoImg.Visibility = "Visible"
+            $fallbackBorder.Visibility = "Collapsed"
+        } else {
+            $fallbackBorder.Visibility = "Visible"
+        }
+        [void]$script:IconTargets.Add(@{ Url = $app.Icon; Image = $logoImg; Fallback = $fallbackBorder })
+    }
+    [void]$leftStack.Children.Add($iconHost)
+
+    $instBadge = New-Object System.Windows.Controls.Border
+    Set-ThemeRef $instBadge "Background" "SuccessBg"
+    Set-ThemeRef $instBadge "BorderBrush" "SuccessBorder"
+    $instBadge.BorderThickness = New-Object System.Windows.Thickness(1)
+    $instBadge.CornerRadius = New-Object System.Windows.CornerRadius(3)
+    $instBadge.Padding = New-Object System.Windows.Thickness(3, 1, 3, 1)
+    $instBadge.Margin = New-Object System.Windows.Thickness(0, 4, 0, 0)
+    $instBadge.HorizontalAlignment = "Center"
+    $instBadge.Visibility = if ($isInstalled) { "Visible" } else { "Collapsed" }
+
+    $instBadgeTxt = New-Object System.Windows.Controls.TextBlock
+    $instBadgeTxt.Text = Decode-U "Y\u00FCkl\u00FC"
+    $instBadgeTxt.FontSize = 9
+    $instBadgeTxt.FontWeight = "Bold"
+    Set-ThemeRef $instBadgeTxt "Foreground" "SuccessFg"
+    $instBadgeTxt.HorizontalAlignment = "Center"
+    $instBadge.Child = $instBadgeTxt
+    [void]$leftStack.Children.Add($instBadge)
+
+    [System.Windows.Controls.Grid]::SetColumn($leftStack, 0)
+    [void]$rowGrid.Children.Add($leftStack)
+
+    # Sag Metin ve CheckBox Alani
+    $sp = New-Object System.Windows.Controls.StackPanel
+    [System.Windows.Controls.Grid]::SetColumn($sp, 1)
+
+    $cb = New-Object System.Windows.Controls.CheckBox
+    $cb.Tag = $app.Id
+    $cb.IsChecked = ($script:SelectedApps[$app.Id] -eq $true)
+    if ($isInstalled) { Set-ThemeRef $cb "Foreground" "SuccessFg" }
+    else { $cb.Foreground = Get-Brush "#F4F4F5" }
+    $cb.FontWeight = "SemiBold"
+    $cb.FontSize = 13
+    $cb.Content = $app.Name
+
+    $cb.Add_Checked({
+        param($s, $e)
+        $appId = [string]$s.Tag
+        $script:SelectedApps[$appId] = $true
+        Update-AppCardVisual $appId
+        Update-AllSelectionCounts
+    })
+    $cb.Add_Unchecked({
+        param($s, $e)
+        $appId = [string]$s.Tag
+        $script:SelectedApps[$appId] = $false
+        if ($script:ActiveCategory -eq 'SELECTED') { $script:SearchDebounceTimer.Start() }
+        Update-AppCardVisual $appId
+        Update-AllSelectionCounts
+    })
+
+    $descBlock = New-Object System.Windows.Controls.TextBlock
+    $descBlock.Text = $app.Description
+    $descBlock.FontSize = 11
+    Set-ThemeRef $descBlock "Foreground" "TextMuted"
+    $descBlock.TextWrapping = "Wrap"
+    $descBlock.Margin = New-Object System.Windows.Thickness(22, 2, 0, 0)
+
+    $idBlock = New-Object System.Windows.Controls.TextBlock
+    $idBlock.Text = $app.Id
+    $idBlock.FontSize = 10
+    Set-ThemeRef $idBlock "Foreground" "TextDim"
+    $idBlock.Margin = New-Object System.Windows.Thickness(22, 2, 0, 0)
+
+    [void]$sp.Children.Add($cb)
+    [void]$sp.Children.Add($descBlock)
+    [void]$sp.Children.Add($idBlock)
+    [void]$rowGrid.Children.Add($sp)
+
+    $card.Child = $rowGrid
+    $card.Tag = $cb
+    Add-PetraAppMenu $card $app $idBlock
+
+    $card.Add_MouseLeftButtonUp({
+        param($sender, $e)
+        if ($e.OriginalSource -isnot [System.Windows.Controls.Primitives.ToggleButton]) {
+            $innerCb = $sender.Tag
+            if ($innerCb) {
+                $innerCb.IsChecked = -not $innerCb.IsChecked
+            }
+        }
+    })
+
+    # Hover: yumusak yukselme/parlama hissi (arka plan + kenar rengi)
+    $card.Add_MouseEnter({
+        param($sender, $e)
+        $cid = [string]$sender.Tag.Tag
+        if ($script:SelectedApps[$cid] -ne $true) {
+            Set-ThemeRef $sender "Background" "HoverBg"
+            Set-ThemeRef $sender "BorderBrush" "AccentColor"
+        }
+    })
+    $card.Add_MouseLeave({
+        param($sender, $e)
+        Update-AppCardVisual ([string]$sender.Tag.Tag)
+    })
+
+
+    $script:AllAppCheckboxes[$app.Id] = $cb
+    $script:AppCardMeta[$app.Id] = @{
+        Badge          = $instBadge
+        Cb             = $cb
+        FallbackBorder = $fallbackBorder
+        FallbackText   = $fallbackText
+    }
+    $slot.Child = $card
+    if ($script:AppCheckboxes.ContainsKey($app.Id)) { $script:AppCheckboxes[$app.Id] = $cb }
+    $script:IconRefreshDone = $false
 }
 
 # Kategori + arama filtresini sadece gorunurluk uzerinden uygular (hizli).
@@ -7029,15 +7144,23 @@ function Apply-AppFilter {
     if ($script:TxtSearch) { $query = $script:TxtSearch.Text.Trim().ToLowerInvariant() }
     $script:AppCheckboxes.Clear()
     $active = $script:ActiveCategory
+    foreach ($row in $script:MainStackPanel.Items) {
+        if ($row -is [Windows.Controls.Primitives.UniformGrid]) { $row.Children.Clear() }
+    }
+    $script:MainStackPanel.Items.Clear()
 
     foreach ($group in $script:AppCategoryGroups) {
         $catName = $group.Name
-        $catVisible = ($active -eq "ALL" -or $active -eq "INSTALLED" -or $active -eq $catName)
+        $catVisible = ($active -in @('ALL','INSTALLED','FAVORITES','SELECTED','UPDATES','MISSING') -or $active -eq $catName)
         $shown = 0
         foreach ($entry in $group.Cards) {
             $app = $entry.App
             $card = $entry.Card
             $visible = $catVisible
+            if ($active -eq 'SELECTED') { $visible = $script:SelectedApps[$app.Id] -eq $true }
+            if ($active -eq 'FAVORITES') { $visible = $script:Favorites -contains $app.Id }
+            if ($active -eq 'UPDATES') { $visible = $sync.Available[$app.Id] -eq $true }
+            if ($active -eq 'MISSING') { $visible = $sync.ScanTime -and !$sync.InstalledApps[$app.Id] }
             if ($visible -and $active -eq "INSTALLED" -and (-not $sync.InstalledApps -or $sync.InstalledApps[$app.Id] -ne $true)) {
                 $visible = $false
             }
@@ -7051,13 +7174,20 @@ function Apply-AppFilter {
             }
             $card.Visibility = if ($visible) { "Visible" } else { "Collapsed" }
             if ($visible) {
+                if (!$shown) { [void]$script:MainStackPanel.Items.Add($group.Header) }
+                if (($shown % 2) -eq 0) {
+                    $row = New-Object Windows.Controls.Primitives.UniformGrid
+                    $row.Columns = 2
+                    [void]$script:MainStackPanel.Items.Add($row)
+                }
+                [void]$row.Children.Add($card)
                 $shown++
                 $script:AppCheckboxes[$app.Id] = $script:AllAppCheckboxes[$app.Id]
             }
         }
         $group.Header.Text = "$catName ($shown)"
         $group.Header.Visibility = if ($shown -gt 0) { "Visible" } else { "Collapsed" }
-        $group.Wrap.Visibility = if ($shown -gt 0) { "Visible" } else { "Collapsed" }
+
     }
     Update-AllSelectionCounts
 }
@@ -7130,6 +7260,7 @@ $script:IconRefreshTimer.Add_Tick({
         $msg = $sync.UiQueue.Dequeue()
         $drain++
         if ($null -eq $msg) { continue }
+        if ($msg.Kind -notin 'log','status') { Receive-PetraMessage $msg; continue }
         if ($msg.Kind -eq "log") {
             Add-UiLogLine ([string]$msg.Text)
         } else {
@@ -7143,8 +7274,11 @@ $script:IconRefreshTimer.Add_Tick({
         }
     }
 
+    Complete-PetraJob
     if ($sync.RenderRequested) {
         $sync.RenderRequested = $false
+        Update-PetraStats
+        if (!$script:AppsBuilt) { return }
         # Arka plan taramasi listeyi yenilerken kullanicinin kaydirma konumunu koru.
         $refreshOffset = Get-PanelScrollOffset $script:MainStackPanel
         try { Update-InstalledCardVisuals } catch {}
@@ -7205,8 +7339,6 @@ $script:BtnClearSearch.Add_Click({
             if ($cb.IsChecked -eq $true) { $cb.IsChecked = $false }
         }
         $script:SelectedApps.Clear()
-        $script:ManualAppSelections.Clear()
-        $script:ActiveAppPresetIds = @()
         Update-AllSelectionCounts
     }
 
@@ -7243,99 +7375,6 @@ function Add-AppSearchShortcut {
     })
 }
 
-# --- PRESET SECIM FONKSIYONU (PROFILLER ARASI GECISTE OTOMATIK DEGISIR) ---
-function Select-AppPreset([string[]]$ids, [string]$presetTitle) {
-    # Yeni profilin kimliklerini coz ve tekillestir.
-    $newIds = @()
-    foreach ($rawId in $ids) {
-        $rid = Resolve-WingetId $rawId
-        if (-not [string]::IsNullOrWhiteSpace($rid)) { $newIds += $rid }
-    }
-    $newIds = @($newIds | Select-Object -Unique)
-    $newSet = @{}
-    foreach ($id in $newIds) { $newSet[$id] = $true }
-
-    $removed = 0
-    $kept = 0
-    $added = 0
-    $oldPreset = @($script:ActiveAppPresetIds)
-    $script:SuppressManualTracking = $true
-    try {
-        # Onceki profilin ekledigi, yeni profilde olmayan secimleri kaldir.
-        # Kullanicinin elle sectigi uygulamalar korunur.
-        foreach ($oldId in $oldPreset) {
-            if ($newSet.ContainsKey($oldId)) { continue }
-            if ($script:ManualAppSelections[$oldId] -eq $true) {
-                if ($script:SelectedApps[$oldId] -eq $true) { $kept++ }
-                continue
-            }
-            if ($script:SelectedApps[$oldId] -eq $true) { $removed++ }
-            $script:SelectedApps[$oldId] = $false
-            if ($script:AllAppCheckboxes.ContainsKey($oldId)) {
-                $script:AllAppCheckboxes[$oldId].IsChecked = $false
-            }
-        }
-
-        # Yeni profilin uygulamalarini sec.
-        foreach ($id in $newIds) {
-            if ($script:SelectedApps[$id] -ne $true) { $added++ }
-            $script:SelectedApps[$id] = $true
-            if ($script:AllAppCheckboxes.ContainsKey($id)) {
-                $script:AllAppCheckboxes[$id].IsChecked = $true
-            }
-        }
-    } finally {
-        $script:SuppressManualTracking = $false
-    }
-    $script:ActiveAppPresetIds = $newIds
-    Update-AllSelectionCounts
-    Switch-Tab "Apps"
-    $keptNote = if ($kept -gt 0) { ", $kept manuel secim korundu" } else { "" }
-    Write-UiLog (Decode-U "[+] $presetTitle uygulandi (+$added eklendi, -$removed cikarildi$keptNote).")
-}
-
-$script:BtnPresetUmut.Add_Click({
-    Select-AppPreset @(
-        "TheBrowserCompany.Arc", "Brave.Brave", "Discord.Discord", "Valve.Steam",
-        "EpicGames.EpicGamesLauncher", "ElectronicArts.EADesktop", "SteelSeries.GG",
-        "PrismLauncher.PrismLauncher", "VideoLAN.VLC", "OBSProject.OBSStudio",
-        "Spotify.Spotify", "Microsoft.VisualStudioCode", "Git.Git", "7zip.7zip",
-        "RARLab.WinRAR", "voidtools.Everything", "Microsoft.PowerToys",
-        "Google.Drive", "AnyDeskSoftwareGmbH.AnyDesk", "TechPowerUp.NVCleanstall",
-        "WinsiderSS.SystemInformer", "AntibodySoftware.WizTree"
-    ) (Decode-U "Umut Ozel Paketi")
-})
-
-$script:BtnPresetGamer.Add_Click({
-    Select-AppPreset @(
-        "TheBrowserCompany.Arc", "Brave.Brave", "Discord.Discord", "Valve.Steam",
-        "EpicGames.EpicGamesLauncher", "ElectronicArts.EADesktop", "GOG.Galaxy",
-        "Ubisoft.Connect", "Blizzard.BattleNet", "SteelSeries.GG", "Logitech.GHUB",
-        "Guru3D.Afterburner", "Guru3D.RTSS", "Playnite.Playnite", "PrismLauncher.PrismLauncher",
-        "Modrinth.ModrinthApp", "VideoLAN.VLC", "OBSProject.OBSStudio", "7zip.7zip",
-        "Spotify.Spotify", "TechPowerUp.NVCleanstall", "BitSum.ProcessLasso"
-    ) "Oyuncu Paketi"
-})
-
-$script:BtnPresetDev.Add_Click({
-    Select-AppPreset @(
-        "TheBrowserCompany.Arc", "Microsoft.VisualStudioCode", "Anysphere.Cursor",
-        "Git.Git", "GitHub.GitHubDesktop", "GitHub.cli", "OpenJS.NodeJS.LTS",
-        "Python.Python.3.12", "Microsoft.WindowsTerminal", "Microsoft.PowerShell",
-        "Docker.DockerDesktop", "Postman.Postman", "Bruno.Bruno", "Notepad++.Notepad++",
-        "JetBrains.Toolbox", "7zip.7zip", "Microsoft.PowerToys", "WinSCP.WinSCP", "PuTTY.PuTTY"
-    ) (Decode-U "Gelistirici Paketi")
-})
-
-$script:BtnPresetStandard.Add_Click({
-    Select-AppPreset @(
-        "Google.Chrome", "Brave.Brave", "7zip.7zip", "RARLab.WinRAR", "VideoLAN.VLC",
-        "Spotify.Spotify", "Discord.Discord", "voidtools.Everything", "Skillbrains.Lightshot",
-        "ShareX.ShareX", "Adobe.Acrobat.Reader.64-bit", "SumatraPDF.SumatraPDF",
-        "TheDocumentFoundation.LibreOffice", "Microsoft.VCRedist.2015+.x64", "Microsoft.VCRedist.2015+.x86"
-    ) "Standart Kurulum Paketi"
-})
-
 $script:BtnClearSelection.Add_Click({
     $script:SuppressManualTracking = $true
     try {
@@ -7348,9 +7387,7 @@ $script:BtnClearSelection.Add_Click({
     } finally {
         $script:SuppressManualTracking = $false
     }
-    $script:ManualAppSelections.Clear()
     $script:ManualTweakSelections.Clear()
-    $script:ActiveAppPresetIds = @()
     Update-AllSelectionCounts
     Write-UiLog (Decode-U "[i] Tum menulerdeki secimler temizlendi.")
 })
@@ -7375,136 +7412,75 @@ function Get-SelectedAppList {
     return $list
 }
 
-$script:BtnInstall.Add_Click({
-    if (-not (Test-WingetAvailable)) { Write-UiLog $script:WingetMissingMessage; return }
-    $targets = @(Get-SelectedAppList)
-    if ($targets.Count -eq 0) {
-        Write-UiLog (Decode-U "[!] Lutfen kurulacak en az 1 uygulama secin.")
-        return
-    }
-    Start-BackgroundTask (Decode-U "Secilen uygulamalar kuruluyor...") @{ Apps = $targets } {
+function Start-PackageQueue([string]$mode, [array]$targets) {
+    if ($sync.IsBusy) { Write-UiLog '[!] Devam eden islemi bekleyin.'; return }
+    if (!$targets.Count) { Write-UiLog '[!] Uygulama secin.'; return }
+    if (!(Test-WingetAvailable)) { Write-UiLog $script:WingetMissingMessage; return }
+    $labels = @{install='Kurulum'; uninstall='Kaldirma'; upgrade='Guncelleme'}
+    $title = $labels[$mode]
+    $items = @($targets | Sort-Object Id -Unique)
+    if (!(Confirm-PetraPlan "$title ($($items.Count))" $items.Name)) { return }
+    $script:QueueMode = $mode
+    $script:QueueItems = $items
+    $script:QueueFailed = @{}
+    $sync.CancelQueue = $false
+    $script:QueueRows.Items.Clear()
+    foreach ($item in $items) { [void]$script:QueueRows.Items.Add("Bekliyor   $($item.Name)") }
+    Switch-Tab Home
+    $script:StopQueue.IsEnabled = $true
+    $script:RetryQueue.IsEnabled = $false
+    Start-BackgroundTask $title @{Mode=$mode; Apps=$items} {
         param($p)
-        $apps = @($p.Apps)
-        $total = $apps.Count
-        if ($total -eq 0) { Log-Bg "[!] Kurulacak uygulama bulunamadi."; return }
-        $idx = 0
-        $failCount = 0
-        foreach ($item in $apps) {
-            $idx++; $pct = [math]::Round(($idx / $total) * 90)
-            Status-Bg ("Kuruluyor ($idx/$total): " + $item.Name) $pct
-            Log-Bg ("[+] Kuruluyor ($idx/$total): " + $item.Name + " [" + $item.Id + "]")
-            if (Test-StoreProductId $item.Id) {
-                winget install --id $item.Id --source msstore --silent --accept-package-agreements --accept-source-agreements
-            } else {
-                winget install --id $item.Id -e --silent --accept-package-agreements --accept-source-agreements
-            }
-            $code = $LASTEXITCODE
-            if ($code -eq 0) {
-                $sync.InstalledApps[$item.Id] = $true
-                Log-Bg ("[OK] Kuruldu: " + $item.Name)
-            } else {
-                $failCount++
-                Log-Bg ("[!] Uyari/Cikis Kodu ($code): " + $item.Name)
+        $total = $p.Apps.Count
+        $failed = 0
+        $skips = 0
+        $done = 0
+        function Row($state) {
+            $sync.UiQueue.Enqueue(@{Kind='row'; Index=$i; Text=$state; Failed=($state -like 'Hata*')})
+        }
+        if ($p.Mode -eq 'install') {
+            try { Refresh-InstalledAppsBg } catch {
+                for ($i=0; $i -lt $total; $i++) { Row 'Hata / tarama' }
+                throw
             }
         }
-        if ($failCount -eq 0) {
-            Log-Bg "[OK] Secilen tum uygulamalar kuruldu."
-        } else {
-            Log-Bg ("[!] Kurulum tamamlandi: $($total - $failCount) basarili, $failCount basarisiz.")
+        for ($i=0; $i -lt $total; $i++) {
+            $item = $p.Apps[$i]
+            if ($sync.CancelQueue) { Row 'Iptal'; continue }
+            if ($p.Mode -eq 'install' -and $sync.InstalledApps[$item.Id]) {
+                Row 'Zaten kurulu'
+                $skips++
+                continue
+            }
+            Row 'Isleniyor'
+            Status-Bg "$TaskName ($($i+1)/$total) $($item.Name)" (5+85*$i/$total)
+            $options = @($p.Mode,'--id',$item.Id,'--exact','--silent','--accept-source-agreements','--disable-interactivity')
+            if ($p.Mode -ne 'uninstall') { $options += '--accept-package-agreements' }
+            if (Test-StoreProductId $item.Id) { $options += @('--source','msstore') }
+            try {
+                $null = winget @options
+                $code = $LASTEXITCODE
+                if ($code -eq 0) { Row 'Tamam'; $done++; Log-Bg "[OK] $TaskName / $($item.Name)" }
+                elseif ($p.Mode -eq 'upgrade' -and $code -eq -1978335189) { Row 'Guncel'; $skips++ }
+                else { throw "winget: $code" }
+            } catch {
+                Row "Hata / $($_.Exception.Message)"
+                $failed++
+                Log-Bg "[!] $($item.Name) / $($_.Exception.Message)"
+            }
         }
-        Refresh-InstalledAppsBg
+        $tag = if ($failed -or $sync.CancelQueue) { '[!]' } else { '[OK]' }
+        Log-Bg "$tag $TaskName / $done tamam, $skips atlandi, $failed hata, $($total-$done-$failed-$skips) iptal"
+        if ($done -or $failed) { Refresh-InstalledAppsBg }
     }
-})
-
-$script:BtnUninstall.Add_Click({
-    if (-not (Test-WingetAvailable)) { Write-UiLog $script:WingetMissingMessage; return }
-    $targets = @(Get-SelectedAppList)
-    if ($targets.Count -eq 0) {
-        Write-UiLog (Decode-U "[!] Lutfen kaldirilacak en az 1 uygulama secin.")
-        return
-    }
-    Start-BackgroundTask (Decode-U "Secilen uygulamalar kaldiriliyor...") @{ Apps = $targets } {
-        param($p)
-        $apps = @($p.Apps)
-        $total = $apps.Count
-        if ($total -eq 0) { Log-Bg "[!] Kaldirilacak uygulama bulunamadi."; return }
-        $idx = 0
-        $failCount = 0
-        foreach ($item in $apps) {
-            $idx++; $pct = [math]::Round(($idx / $total) * 90)
-            Status-Bg ("Kaldiriliyor ($idx/$total): " + $item.Name) $pct
-            Log-Bg ("[-] Kaldiriliyor ($idx/$total): " + $item.Name + " [" + $item.Id + "]")
-            if (Test-StoreProductId $item.Id) {
-                winget uninstall --id $item.Id --source msstore --silent --accept-source-agreements
-            } else {
-                winget uninstall --id $item.Id -e --silent --accept-source-agreements
-            }
-            if ($LASTEXITCODE -eq 0) {
-                $sync.InstalledApps.Remove($item.Id)
-                Log-Bg ("[OK] Kaldirildi: " + $item.Name)
-            } else {
-                $failCount++
-                Log-Bg ("[!] Kaldirilamadi (Cikis Kodu: $LASTEXITCODE): " + $item.Name)
-            }
-        }
-        if ($failCount -eq 0) {
-            Log-Bg "[OK] Secilen uygulamalar kaldirildi."
-        } else {
-            Log-Bg ("[!] Kaldirma tamamlandi: $($total - $failCount) basarili, $failCount basarisiz.")
-        }
-        Refresh-InstalledAppsBg
-    }
-})
-
-$script:BtnUpgradeSelected.Add_Click({
-    if (-not (Test-WingetAvailable)) { Write-UiLog $script:WingetMissingMessage; return }
-    $targets = @(Get-SelectedAppList)
-    if ($targets.Count -eq 0) {
-        Write-UiLog (Decode-U "[!] Lutfen guncellenecek en az 1 uygulama secin.")
-        return
-    }
-    Start-BackgroundTask (Decode-U "Secilen uygulamalar guncelleniyor...") @{ Apps = $targets } {
-        param($p)
-        $apps = @($p.Apps)
-        $total = $apps.Count
-        if ($total -eq 0) { Log-Bg "[!] Guncellenecek uygulama bulunamadi."; return }
-        $idx = 0
-        $okCount = 0
-        $uptodateCount = 0
-        $failCount = 0
-        foreach ($item in $apps) {
-            $idx++; $pct = [math]::Round(($idx / $total) * 90)
-            Status-Bg ("Guncelleniyor ($idx/$total): " + $item.Name) $pct
-            Log-Bg ("[^] Guncelleniyor: " + $item.Name)
-            if (Test-StoreProductId $item.Id) {
-                winget upgrade --id $item.Id --source msstore --silent --accept-package-agreements --accept-source-agreements
-            } else {
-                winget upgrade --id $item.Id -e --silent --accept-package-agreements --accept-source-agreements
-            }
-            $code = $LASTEXITCODE
-            if ($code -eq 0) {
-                $okCount++
-                Log-Bg ("[OK] Guncellendi: " + $item.Name)
-            } elseif ($code -eq -1978335189) {
-                # 0x8A15002B = APPINSTALLER_CLI_ERROR_UPDATE_NOT_APPLICABLE (zaten guncel)
-                $uptodateCount++
-                Log-Bg ("[i] Zaten guncel: " + $item.Name)
-            } else {
-                $failCount++
-                Log-Bg ("[!] Guncellenemedi (Cikis Kodu: $code): " + $item.Name)
-            }
-        }
-        if ($failCount -eq 0) {
-            Log-Bg ("[OK] Guncelleme tamamlandi: $okCount guncellendi, $uptodateCount zaten guncel.")
-        } else {
-            Log-Bg ("[!] Guncelleme tamamlandi: $okCount guncellendi, $uptodateCount zaten guncel, $failCount basarisiz.")
-        }
-        Refresh-InstalledAppsBg
-    }
-})
+}
+$script:BtnInstall.Add_Click({ Start-PackageQueue install @(Get-SelectedAppList) })
+$script:BtnUninstall.Add_Click({ Start-PackageQueue uninstall @(Get-SelectedAppList) })
+$script:BtnUpgradeSelected.Add_Click({ Start-PackageQueue upgrade @(Get-SelectedAppList) })
 
 $script:BtnUpgradeAll.Add_Click({
     if (-not (Test-WingetAvailable)) { Write-UiLog $script:WingetMissingMessage; return }
+    if (!(Confirm-Action 'Katalog disindakiler dahil tum winget guncellemeleri uygulanacak. Bu toplu islem tek tek durdurulamaz. Devam edilsin mi?')) { return }
     Start-BackgroundTask (Decode-U "Tum sistem uygulamalari guncelleniyor...") @{} {
         Log-Bg "[*] Winget Upgrade --all baslatildi..."
         winget upgrade --all --include-unknown --silent --accept-package-agreements --accept-source-agreements
@@ -7629,6 +7605,7 @@ $script:BtnSelectRecTweaks.Add_Click({
     $script:SuppressManualTracking = $true
     try {
         foreach ($cb in $script:TweakCheckboxes.Values) {
+            if (!$cb.IsEnabled) { continue }
             if ($cb.Tag.Recommended -eq $true -and $cb.IsChecked -ne $true) {
                 $cb.IsChecked = $true
                 $script:ManualTweakSelections[[string]$cb.Tag.Id] = $true
@@ -7653,6 +7630,7 @@ function Select-TweakPreset([string]$presetName) {
     $script:SuppressManualTracking = $true
     try {
         foreach ($cb in $script:TweakCheckboxes.Values) {
+            if (!$cb.IsEnabled) { continue }
             $tweakId = [string]$cb.Tag.Id
             $presets = @($cb.Tag.Preset | Where-Object { -not [string]::IsNullOrWhiteSpace([string]$_) })
             if ($presets.Count -eq 0) { continue }   # Profil disi (manuel) tweak korunur
@@ -7706,7 +7684,7 @@ function Confirm-Action([string]$message) {
 function Invoke-SelectedTweaks([bool]$UndoMode) {
     $selectedIds = @()
     foreach ($id in $script:TweakCheckboxes.Keys) {
-        if ($script:TweakCheckboxes[$id].IsChecked -eq $true) {
+        if ($script:TweakCheckboxes[$id].IsEnabled -and $script:TweakCheckboxes[$id].IsChecked -eq $true) {
             $selectedIds += $id
         }
     }
@@ -7722,7 +7700,8 @@ function Invoke-SelectedTweaks([bool]$UndoMode) {
         $selectedIds = @($restoreIds + $otherIds)
     }
     $taskTitle = if ($UndoMode) { "Secili Tweaks geri aliniyor..." } else { "Secili Tweaks uygulaniyor..." }
-    Start-BackgroundTask $taskTitle @{ Ids = $selectedIds; Undo = $UndoMode } {
+    $backup = Join-Path (Get-PetraSettingsDir) 'backups'
+    Start-BackgroundTask $taskTitle @{ Ids = $selectedIds; Undo = $UndoMode; Backup=$backup; Tracked=$script:TrackedTweaks } {
         param($p)
         $undo = $p.Undo
         $ids = @($p.Ids)
@@ -7736,6 +7715,44 @@ function Invoke-SelectedTweaks([bool]$UndoMode) {
             Status-Bg ("Islem ($idx/$total): $id") $pct
             Log-Bg ($(if ($undo) { "[UNDO] " } else { "[APPLY] " }) + $id)
 
+            $spec = $p.Tracked[$id]
+            if ($spec) {
+                try {
+                    $path = Join-Path $p.Backup "$id.json"
+                    $key = $spec[0]
+                    $name = $spec[1]
+                    if ($undo) {
+                        $saved = [IO.File]::ReadAllText($path) | ConvertFrom-Json -ErrorAction Stop
+                        if ($saved.Id -ne $id -or $saved.Exists -isnot [bool]) { throw 'Gecersiz yedek.' }
+                        if ($saved.Exists) {
+                            New-ItemProperty -LiteralPath $key -Name $name -PropertyType DWord -Value ([int]$saved.Value) -Force -ErrorAction Stop | Out-Null
+                        } elseif ($null -ne (Get-ItemPropertyValue -LiteralPath $key -Name $name -ErrorAction SilentlyContinue)) {
+                            Remove-ItemProperty -LiteralPath $key -Name $name -ErrorAction Stop
+                        }
+                        Remove-Item -LiteralPath $path -ErrorAction Stop
+                        Log-Bg "[OK] $id / Yedekten geri alindi."
+                        continue
+                    }
+                    if (![IO.File]::Exists($path)) {
+                        $reg = $null
+                        if (Test-Path -LiteralPath $key -ErrorAction Stop) { $reg = Get-Item -LiteralPath $key -ErrorAction Stop }
+                        $exists = $null -ne $reg -and $reg.GetValueNames() -contains $name
+                        $value = $null
+                        if ($exists) {
+                            if ($reg.GetValueKind($name) -ne 'DWord') { throw 'Beklenmeyen kayit turu.' }
+                            $value = $reg.GetValue($name)
+                        }
+                        [void][IO.Directory]::CreateDirectory($p.Backup)
+                        [IO.File]::WriteAllText($path,(@{Id=$id;Exists=$exists;Value=$value} | ConvertTo-Json))
+                    }
+                    $saved = [IO.File]::ReadAllText($path) | ConvertFrom-Json -ErrorAction Stop
+                    if ($saved.Id -ne $id -or $saved.Exists -isnot [bool]) { throw 'Gecersiz yedek.' }
+                    Log-Bg "[OK] $id / Onceki deger yedeklendi."
+                } catch {
+                    Log-Bg "[!] $id atlandi / Yedekleme veya geri alma: $($_.Exception.Message)"
+                    continue
+                }
+            }
             switch ($id) {
                 "Tweak_RestorePoint" {
                     if (-not $undo) {
@@ -8212,7 +8229,8 @@ function Invoke-SelectedTweaks([bool]$UndoMode) {
 $script:BtnApplyTweaks.Add_Click({
     $count = @($script:TweakCheckboxes.Values | Where-Object { $_.IsChecked -eq $true }).Count
     if ($count -eq 0) { Invoke-SelectedTweaks $false; return }
-    $msg = "Secili $count ayar uygulanacak.`n`nBazi ayarlar geri alinamaz veya sistem davranisini kalici olarak degistirebilir. Once 'Sistem Geri Yukleme Noktasi' olusturmaniz onerilir."
+    $trackedCount = @($script:TweakCheckboxes.Values | Where-Object { $_.IsChecked -and $script:TrackedTweaks.ContainsKey($_.Tag.Id) }).Count
+    $msg = "Secili $count ayar uygulanacak. Otomatik kayit defteri yedegi: $trackedCount/$count.`n`nBazi ayarlar geri alinamaz veya sistem davranisini kalici olarak degistirebilir. Once 'Sistem Geri Yukleme Noktasi' olusturmaniz onerilir."
     $risky = @()
     foreach ($rid in @("Tweak_BitLocker", "Tweak_RemoveEdge", "Tweak_DeepOneDrive", "Tweak_RemoveHomeGallery")) {
         $rcb = $script:TweakCheckboxes[$rid]
@@ -9101,13 +9119,12 @@ function Import-PetraConfigFile([string]$path) {
         }
         foreach ($id in $validAppIds.Keys) {
             $script:SelectedApps[$id] = $true
-            $script:ManualAppSelections[$id] = $true
             if ($script:AllAppCheckboxes.ContainsKey($id)) { $script:AllAppCheckboxes[$id].IsChecked = $true }
         }
         foreach ($t in @($imp.Tweaks)) {
             $tKey = Get-OrdinalIgnoreCaseKey $script:TweakCheckboxes ([string]$t)
             if ($tKey) {
-                $script:TweakCheckboxes[$tKey].IsChecked = $true
+                if ($script:TweakCheckboxes[$tKey].IsEnabled) { $script:TweakCheckboxes[$tKey].IsChecked = $true }
                 $script:ManualTweakSelections[$tKey] = $true
             }
         }
@@ -9228,6 +9245,649 @@ $script:BtnSaveLog.Add_Click({
     }
 })
 
+# Dashboard controls and shared UI helpers
+foreach ($name in ('ViewHome BtnNavHome HomeSystem StatTotal StatInstalled StatUpdates OpenCatalog HomeScan OpenUpdates CheckRelease ScanNote StopQueue RetryQueue History QueueRows Hardware Storage Battery Errors Startup Cleanup Network DnsBench OpenDns ReportTitle ReportBody CleanNow SaveUpdate SaveReport AccentDefault AccentMint AccentBlue AccentLilac SaveSet LoadSet ShowQueue Notice' -split ' ')) {
+    $control = $script:window.FindName($name)
+    if (!$control) { throw "Missing control: $name" }
+    Set-Variable -Scope Script -Name $name -Value $control
+}
+
+function Save-PetraOption($key,$value) {
+    $settings = Read-PetraSettings
+    if (!$settings) { $settings = [pscustomobject]@{} }
+    $settings | Add-Member -NotePropertyName $key -NotePropertyValue $value -Force
+    if (!(Save-PetraSettings $settings)) { Write-UiLog '[!] Tercih kaydedilemedi.' }
+}
+
+function Update-PetraStats {
+    $script:StatTotal.Text = "$script:TotalAppCount"
+    if ($sync.ScanTime) {
+        $script:StatInstalled.Text = [string]$sync.InstalledApps.Count
+        $script:StatUpdates.Text = if ($sync.UpdatesOK) { [string]$sync.Available.Count } else { '?' }
+        $script:ScanNote.Text = Decode-U ("Son tarama " + $sync.ScanTime.ToString('HH:mm') + '   /   Katalogdaki winget e\u015fle\u015fmeleri')
+    }
+}
+
+function Confirm-PetraPlan($title,$lines) {
+    $dialog = New-Object Windows.Window
+    $dialog.Owner = $script:window
+    $dialog.WindowStartupLocation = 'CenterOwner'
+    $dialog.Title = "PETRA / $title"
+    $dialog.Width = 470
+    $dialog.Height = 440
+    $dialog.Background = $script:window.Resources['CardBg']
+    $panel = New-Object Windows.Controls.DockPanel
+    $panel.Margin = '18'
+    $dialog.Content = $panel
+    $actions = New-Object Windows.Controls.StackPanel
+    $actions.Orientation = 'Horizontal'
+    $actions.HorizontalAlignment = 'Right'
+    [Windows.Controls.DockPanel]::SetDock($actions,'Bottom')
+    [void]$panel.Children.Add($actions)
+    foreach ($caption in 'Vazgec','Onayla') {
+        $button = New-Object Windows.Controls.Button
+        $button.Margin = '8,12,0,0'
+        $button.Padding = '16,7'
+        $button.Content = $caption
+        $button.IsCancel = $caption -eq 'Vazgec'
+        $button.Add_Click({param($sender,$e) $dialog.DialogResult = !$sender.IsCancel })
+        [void]$actions.Children.Add($button)
+    }
+    $body = New-Object Windows.Controls.TextBox
+    $body.IsReadOnly = $true
+    $body.Background = $dialog.Background
+    $body.Foreground = Get-Brush '#FAFAFA'
+    $body.BorderThickness = '0'
+    $body.VerticalScrollBarVisibility = 'Auto'
+    $body.TextWrapping = 'Wrap'
+    $body.Text = "$title`r`n`r`n" + ($lines -join "`r`n")
+    [void]$panel.Children.Add($body)
+    return $dialog.ShowDialog()
+}
+
+function Open-PetraFilter($key) {
+    if (($key -eq 'MISSING' -and !$sync.ScanTime) -or ($key -eq 'UPDATES' -and !$sync.UpdatesOK)) {
+        Write-UiLog '[!] Once uygulamalari tarayin.'
+        return
+    }
+    $script:ActiveCategory = $key
+    $script:TxtSearch.Text = ''
+    Switch-Tab Apps
+    Update-CategoryPillStyles
+    Apply-AppFilter
+}
+
+function Add-PetraAppMenu($card,$app,$label) {
+    $menu = New-Object Windows.Controls.ContextMenu
+    $fav = New-Object Windows.Controls.MenuItem
+    $fav.Tag = @{Id=$app.Id; Label=$label}
+    $fav.Header = 'Favori'
+    $fav.IsCheckable = $true
+    $fav.IsChecked = $script:Favorites -contains $app.Id
+    if ($fav.IsChecked) { $label.Text = (Decode-U '\u2605 ') + $app.Id }
+    $fav.Add_Click({
+        param($sender,$eventArgs)
+        $id = $sender.Tag.Id
+        $script:Favorites = @($script:Favorites | Where-Object { $_ -ne $id })
+        $sender.Tag.Label.Text = $id
+        if ($sender.IsChecked) {
+            $script:Favorites += $id
+            $sender.Tag.Label.Text = (Decode-U '\u2605 ') + $id
+        }
+        Save-PetraOption Favorites $script:Favorites
+        if ($script:ActiveCategory -eq 'FAVORITES') { Apply-AppFilter }
+    })
+    [void]$menu.Items.Add($fav)
+    $info = New-Object Windows.Controls.MenuItem
+    $info.Header = Decode-U 'Paket bilgileri ve resmi ba\u011flant\u0131lar'
+    $info.Tag = $app
+    $info.Add_Click({
+        param($sender,$eventArgs)
+        $entry = $sender.Tag
+        if (!(Test-WingetAvailable)) { Write-UiLog $script:WingetMissingMessage; return }
+        Switch-Tab Home
+        Start-BackgroundTask 'Paket bilgileri' @{Id=$entry.Id; Title=$entry.Name} {
+            param($p)
+            $argsList = @('show','--id',$p.Id,'--exact','--accept-source-agreements','--disable-interactivity')
+            if (Test-StoreProductId $p.Id) { $argsList += @('--source','msstore') }
+            $details = (winget @argsList 2>&1 | Out-String).Trim()
+            if ($LASTEXITCODE) { $details = "winget: $LASTEXITCODE`n$details" }
+            $sync.UiQueue.Enqueue(@{Kind='report';Title=$p.Title;Text=$details})
+        }
+    })
+    [void]$menu.Items.Add($info)
+    $card.ContextMenu = $menu
+    $card.ToolTip = Decode-U 'Sa\u011f t\u0131k: Favori ve paket ayr\u0131nt\u0131lar\u0131'
+}
+
+function Show-PetraReport($title,$text) {
+    $script:ReportTitle.Text = $title
+    $script:ReportBody.Text = $text
+    $script:ReportBody.ScrollToHome()
+    $script:ReportBody.BringIntoView()
+    $script:CleanNow.Visibility = 'Collapsed'
+    $script:SaveUpdate.Visibility = 'Collapsed'
+}
+
+function Receive-PetraMessage($msg) {
+    switch ($msg.Kind) {
+        'license' { Show-LicenseResult $msg }
+        'row' {
+            $item = $script:QueueItems[$msg.Index]
+            $script:QueueRows.Items[$msg.Index] = "$($msg.Text)   /   $($item.Name)"
+            $script:QueueRows.ScrollIntoView($script:QueueRows.Items[$msg.Index])
+            if ($msg.Failed) { $script:QueueFailed[$item.Id] = $item }
+        }
+        'report' {
+            Show-PetraReport $msg.Title $msg.Text
+            if ($msg.Files.Count) {
+                $script:PreviewFiles = $msg.Files
+                $script:CleanNow.Visibility = 'Visible'
+            }
+            if ($msg.Hash) {
+                $script:ReleaseHash = $msg.Hash
+                $script:SaveUpdate.Visibility = 'Visible'
+            }
+        }
+        'finished' {
+            $script:StopQueue.IsEnabled = $false
+            $script:RetryQueue.IsEnabled = $script:QueueFailed.Count -gt 0
+            Update-PetraTweakStates
+        }
+    }
+}
+
+function Initialize-PetraHome {
+    $prefs = Read-PetraSettings
+    $auto = $script:window.FindName('AutoCheck')
+    $auto.IsChecked = $prefs.AutoCheck -eq $true
+    $auto.Add_Click({ param($sender,$e) Save-PetraOption AutoCheck ([bool]$sender.IsChecked) })
+    if ($auto.IsChecked) {
+        $script:window.Add_ContentRendered({
+            if (!$script:ReleaseChecked -and !$sync.IsBusy) {
+                $script:ReleaseChecked = $true
+                Start-PetraReport CheckRelease 'PETRA' $null
+            }
+        })
+    }
+    $script:Favorites = @($prefs.Favorites | Where-Object { $_ -in $sync.AllAppIds })
+    if ($prefs.Accent -match '^#[0-9a-f]{6}$') {
+        $script:AccentOverride = $prefs.Accent
+        Set-PetraThemeResources
+    }
+    $sync.Available = @{}
+    $script:QueueFailed = @{}
+    $script:StopQueue.IsEnabled = $false
+    $script:RetryQueue.IsEnabled = $false
+    $script:CleanNow.Visibility = 'Collapsed'
+    $script:SaveUpdate.Visibility = 'Collapsed'
+    $script:HomeSystem.Text = $script:TxtSysInfo.Text + '   /   ' + $env:COMPUTERNAME
+    Update-PetraStats
+    Update-PetraTweakStates
+    [void]$script:QueueRows.Items.Add((Decode-U 'Hen\u00fcz i\u015flem yok.'))
+    $script:HistoryPath = Join-Path (Get-PetraSettingsDir) 'activity.log'
+    $script:NoticeTimer = New-Object Windows.Threading.DispatcherTimer
+    $script:NoticeTimer.Interval = [timespan]::FromSeconds(6)
+    $script:NoticeTimer.Add_Tick({ $script:Notice.Visibility = 'Collapsed'; $script:NoticeTimer.Stop() })
+}
+
+$script:BtnNavHome.Add_Click({ Switch-Tab Home })
+$script:ShowQueue.Add_Click({ Switch-Tab Home; $script:QueueRows.BringIntoView() })
+$script:OpenCatalog.Add_Click({ Open-PetraFilter ALL })
+$script:OpenUpdates.Add_Click({ Open-PetraFilter UPDATES })
+$script:HomeScan.Add_Click({ Start-BackgroundTask 'Uygulama taramasi' @{} { Refresh-InstalledAppsBg } })
+$script:StopQueue.ToolTip = 'Devam eden paketi tamamlar, bekleyenleri iptal eder.'
+$script:Network.ToolTip = 'Cloudflare sunucusundan 5 MB indirir ve 1.1.1.1 gecikmesini olcer.'
+$script:StopQueue.Add_Click({
+    $sync.CancelQueue = $true
+    $script:StopQueue.IsEnabled = $false
+    Write-UiLog '[!] Calisan paket bitince sira duracak.'
+})
+$script:RetryQueue.Add_Click({ Start-PackageQueue $script:QueueMode @($script:QueueFailed.Values) })
+$script:Startup.Add_Click({ Start-Process 'ms-settings:startupapps' })
+$script:OpenDns.Add_Click({ Switch-Tab Features })
+$script:History.Add_Click({
+    $lines = if (Test-Path -LiteralPath $script:HistoryPath) { Get-Content -LiteralPath $script:HistoryPath -Tail 200 -Encoding UTF8 } else { 'Kayit yok.' }
+    Show-PetraReport 'Son 200 islem' ($lines -join "`r`n")
+})
+foreach ($id in 'AccentDefault','AccentMint','AccentBlue','AccentLilac') {
+    $script:window.FindName($id).Add_Click({
+        param($sender,$e)
+        $script:AccentOverride = @{AccentMint='#5EEAD4'; AccentBlue='#93C5FD'; AccentLilac='#C4B5FD'}[$sender.Name]
+        Save-PetraOption Accent $script:AccentOverride
+        Set-PetraThemeResources
+    })
+}
+$script:SaveSet.Add_Click({
+    $ids = @((Get-SelectedAppList).Id)
+    if (!$ids[0]) { Write-UiLog '[!] Once uygulama secin.'; return }
+    $dlg = New-Object Microsoft.Win32.SaveFileDialog
+    $dlg.Filter = 'PETRA |*.json'
+    $dlg.FileName = 'PETRA-apps.json'
+    if ($dlg.ShowDialog()) {
+        try { [IO.File]::WriteAllText($dlg.FileName,(@{Apps=$ids} | ConvertTo-Json)); Write-UiLog '[OK] Liste kaydedildi.' }
+        catch { Write-UiLog "[!] $_" }
+    }
+})
+$script:LoadSet.Add_Click({
+    $dlg = New-Object Microsoft.Win32.OpenFileDialog
+    $dlg.Filter = 'PETRA |*.json'
+    if (!$dlg.ShowDialog()) { return }
+    try {
+        $ids = @(([IO.File]::ReadAllText($dlg.FileName) | ConvertFrom-Json -ErrorAction Stop).Apps)
+        $valid = @($sync.AllAppIds | Where-Object { $_ -in $ids })
+        if (!$valid.Count) { throw 'Katalogda eslesme yok.' }
+        foreach ($id in $valid) {
+            $script:SelectedApps[$id] = $true
+            if ($script:AllAppCheckboxes.ContainsKey($id)) { $script:AllAppCheckboxes[$id].IsChecked = $true }
+        }
+        Open-PetraFilter SELECTED
+        Write-UiLog "[OK] $($valid.Count) uygulama listeye eklendi."
+    } catch { Write-UiLog "[!] $_" }
+})
+$script:SaveReport.Add_Click({
+    $dlg = New-Object Microsoft.Win32.SaveFileDialog
+    $dlg.Filter = 'Metin |*.txt'
+    $dlg.FileName = 'PETRA.txt'
+    if ($dlg.ShowDialog()) {
+        try { [IO.File]::WriteAllText($dlg.FileName,$script:ReportBody.Text) }
+        catch { Write-UiLog "[!] $_" }
+    }
+})
+
+# Reports run off the dispatcher. Files are never opened or executed automatically.
+function Start-PetraReport($kind,$title,$data) {
+    Start-BackgroundTask $title @{Kind=$kind; Data=$data; Current=$script:PetraHash} {
+        param($p)
+        $ErrorActionPreference = 'Stop'
+        $result = @{Kind='report';Title=$TaskName}
+        $base = 'https://raw.githubusercontent.com/evranumut/UmutEvranTool/main/'
+        try {
+            $lines = switch ($p.Kind) {
+                'Hardware' {
+                    (Get-CimInstance Win32_Processor).Name
+                    (Get-CimInstance Win32_VideoController).Name
+                    Get-CimInstance Win32_PnPSignedDriver | Where-Object DeviceName |
+                        Sort-Object DeviceName | ForEach-Object { "$($_.DeviceName) / $($_.DriverVersion)" }
+                }
+                'Storage' {
+                    Get-CimInstance Win32_LogicalDisk -Filter 'DriveType=3' | ForEach-Object {
+                        '{0}    {1:N1} / {2:N1} GB bos' -f $_.DeviceID,($_.FreeSpace/1GB),($_.Size/1GB)
+                    }
+                    try {
+                        Get-PhysicalDisk | ForEach-Object { "$($_.FriendlyName) / $($_.MediaType) / $($_.HealthStatus)" }
+                    } catch { "Disk sagligi okunamadi: $_" }
+                }
+                'Battery' {
+                    $batteries = @(Get-CimInstance Win32_Battery)
+                    if (!$batteries.Count) { 'Pil bulunamadi.'; break }
+                    foreach ($b in $batteries) { "$($b.Name) / Sarj: %$($b.EstimatedChargeRemaining)" }
+                    try {
+                        $design = Get-CimInstance -Namespace root/wmi -ClassName BatteryStaticData
+                        foreach ($full in Get-CimInstance -Namespace root/wmi -ClassName BatteryFullChargedCapacity) {
+                            $spec = $design | Where-Object InstanceName -eq $full.InstanceName | Select-Object -First 1
+                            if ($spec.DesignedCapacity -gt 0 -and $full.FullChargedCapacity -gt 0) {
+                                'Tam dolum / tasarim: {0} / {1} mWh (%{2:N1})' -f $full.FullChargedCapacity,$spec.DesignedCapacity,(100*$full.FullChargedCapacity/$spec.DesignedCapacity)
+                            } else { 'Kapasite verisi yok.' }
+                        }
+                    } catch { 'Pil kapasitesi okunamadi.' }
+                }
+                'Errors' {
+                    try {
+                        Get-WinEvent -FilterHashtable @{LogName='System','Application';Level=1,2;StartTime=(Get-Date).AddDays(-7)} -MaxEvents 20 |
+                            ForEach-Object { "$($_.TimeCreated) / $($_.ProviderName) / $($_.Id)`n$($_.Message)`n" }
+                    } catch { if ($_.FullyQualifiedErrorId -like 'NoMatchingEventsFound*') { 'Son 7 gunde hata yok.' } else { throw } }
+                }
+                'Network' {
+                    $ping = New-Object Net.NetworkInformation.Ping
+                    try {
+                        $times = @(1..3 | ForEach-Object { $r=$ping.Send('1.1.1.1',1500); if ($r.Status -eq 'Success') { $r.RoundtripTime } })
+                        if ($times.Count) { '1.1.1.1 / {0:N1} ms ({1}/3)' -f ($times | Measure-Object -Average).Average,$times.Count }
+                        else { 'Ping yaniti yok.' }
+                    } catch { 'Ping olculemedi.' } finally { $ping.Dispose() }
+                    $timer = [Diagnostics.Stopwatch]::StartNew()
+                    $sample = Invoke-WebRequest 'https://speed.cloudflare.com/__down?bytes=5000000' -UseBasicParsing -TimeoutSec 25
+                    $timer.Stop()
+                    if ($sample.RawContentLength -ne 5000000) { throw 'Eksik indirme.' }
+                    'Cloudflare / 5 MB ornek indirme: {0:N1} Mbit/s' -f (40/$timer.Elapsed.TotalSeconds)
+                }
+                'DnsBench' {
+                    foreach ($server in '1.1.1.1','8.8.8.8','9.9.9.9','94.140.14.14') {
+                        $elapsed = @(foreach ($domain in 'example.org','example.com','example.net') {
+                            try {
+                                $timer = [Diagnostics.Stopwatch]::StartNew()
+                                $null = Resolve-DnsName $domain -Server $server -Type A -DnsOnly -QuickTimeout -NoHostsFile
+                                $timer.Elapsed.TotalMilliseconds
+                            } catch {}
+                        })
+                        if ($elapsed.Count) { '{0} / {1:N1} ms ({2}/3)' -f $server,($elapsed|Measure-Object -Average).Average,$elapsed.Count }
+                        else { "$server / yanit yok" }
+                    }
+                }
+                'Cleanup' {
+                    $files = @(Get-ChildItem -LiteralPath $env:TEMP -File -Filter '*.tmp' | Where-Object {
+                        $_.LastWriteTime -lt (Get-Date).AddDays(-7) -and !($_.Attributes -band [IO.FileAttributes]::ReparsePoint)
+                    } | Select-Object FullName,Length,LastWriteTimeUtc)
+                    $result.Files = $files
+                    $bytesTotal = 0
+                    foreach ($file in $files) { $bytesTotal += $file.Length }
+                    '{0} dosya / {1:N2} MB / TEMP, 7 gunden eski .tmp dosyalari' -f $files.Count,($bytesTotal/1MB)
+                    foreach ($file in $files) { $file.FullName }
+                }
+                'CleanNow' {
+                    $count = 0
+                    foreach ($file in $p.Data) {
+                        try {
+                            $current = Get-Item -LiteralPath $file.FullName
+                            if ($current.DirectoryName -ne [IO.Path]::GetFullPath($env:TEMP).TrimEnd('\') -or
+                                $current.Extension -ne '.tmp' -or $current.PSIsContainer -or
+                                ($current.Attributes -band [IO.FileAttributes]::ReparsePoint) -or
+                                $current.Length -ne $file.Length -or $current.LastWriteTimeUtc -ne $file.LastWriteTimeUtc) { continue }
+                            Remove-Item -LiteralPath $current.FullName -ErrorAction Stop
+                            $count++
+                        } catch { "Atlandi: $($file.FullName)" }
+                    }
+                    "$count silindi, $($p.Data.Count-$count) atlandi."
+                }
+                'CheckRelease' {
+                    $manifest = Invoke-RestMethod ($base+'release.json') -TimeoutSec 15
+                    if ($manifest.sha256 -notmatch '^[0-9A-F]{64}$') { throw 'Gecersiz yayin kaydi.' }
+                    if ($p.Current -eq $manifest.sha256) { 'PETRA yayindaki surumle ayni.' }
+                    else {
+                        $result.Hash = $manifest.sha256
+                        'Yayindaki dosya farkli. Daha eski bir surum de olabilir. Kaydetme otomatik calistirmaz.'
+                    }
+                    "GitHub SHA-256: $($manifest.sha256)"
+                    "Yerel SHA-256: $($p.Current)"
+                }
+                'SaveUpdate' {
+                    $payload = (Invoke-WebRequest ($base+'UmutEvranTools.ps1') -UseBasicParsing -TimeoutSec 25).RawContentStream.ToArray()
+                    $actual = [BitConverter]::ToString([Security.Cryptography.SHA256]::Create().ComputeHash($payload)).Replace('-','')
+                    if ($actual -ne $p.Data.Hash) { throw 'SHA-256 uyusmuyor. Kaydedilmedi.' }
+                    $stream = [IO.File]::Open($p.Data.Path,'CreateNew','Write','None')
+                    try { $stream.Write($payload,0,$payload.Length) } finally { $stream.Dispose() }
+                    "SHA-256 dogrulandi. Kaydedildi: $($p.Data.Path)"
+                }
+            }
+            $result.Text = $lines -join "`r`n"
+            Log-Bg "[OK] $TaskName"
+        } catch {
+            $result.Text = $_.Exception.Message
+            Log-Bg "[!] $TaskName / $($_.Exception.Message)"
+        }
+        $sync.UiQueue.Enqueue($result)
+    }
+}
+foreach ($name in 'Hardware','Storage','Battery','Errors','Cleanup','Network','DnsBench','CheckRelease') {
+    $script:window.FindName($name).Add_Click({
+        param($sender,$e)
+        Start-PetraReport $sender.Name $sender.Content $null
+    })
+}
+$script:CleanNow.Add_Click({
+    if ($script:PreviewFiles.Count -and (Confirm-PetraPlan 'Kalici olarak silinecek dosyalar' $script:PreviewFiles.FullName)) {
+        Start-PetraReport CleanNow 'Gecici dosya temizligi' $script:PreviewFiles
+    }
+})
+$script:SaveUpdate.Add_Click({
+    $dlg = New-Object Microsoft.Win32.SaveFileDialog
+    $dlg.Filter = 'PowerShell |*.ps1'
+    $dlg.FileName = "PETRA-$($script:ReleaseHash.Substring(0,8)).ps1"
+    if ($dlg.ShowDialog()) {
+        if (Test-Path -LiteralPath $dlg.FileName) { Write-UiLog '[!] Yeni bir dosya adi secin.'; return }
+        Start-PetraReport SaveUpdate 'PETRA' @{Path=$dlg.FileName;Hash=$script:ReleaseHash}
+    }
+})
+
+# Only simple, single DWORD tweaks use the snapshot path. Registry targets
+# always come from this table, never from the saved JSON.
+$explorerKey = 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Explorer\Advanced'
+$controlKey = 'HKLM:\SYSTEM\CurrentControlSet\Control'
+$script:TrackedTweaks = @{
+    Tweak_FileExt = @($explorerKey,'HideFileExt',0)
+    Tweak_HiddenFiles = @($explorerKey,'Hidden',1)
+    Tweak_TaskbarLeft = @($explorerKey,'TaskbarAl',0)
+    Tweak_EndTaskOnTaskbar = @("$explorerKey\TaskbarDeveloperSettings",'TaskbarEndTask',1)
+    Tweak_LongPaths = @("$controlKey\FileSystem",'LongPathsEnabled',1)
+    Tweak_UTC = @("$controlKey\TimeZoneInformation",'RealTimeIsUniversal',1)
+    Tweak_HAGS = @("$controlKey\GraphicsDrivers",'HwSchMode',2)
+    Tweak_PowerThrottling = @("$controlKey\Power\PowerThrottling",'PowerThrottlingOff',1)
+    Tweak_FastStartup = @("$controlKey\Session Manager\Power",'HiberbootEnabled',0)
+    Tweak_MultiplaneOverlay = @('HKLM:\SOFTWARE\Microsoft\Windows\Dwm','OverlayTestMode',5)
+    Tweak_StorageSense = @('HKCU:\Software\Microsoft\Windows\CurrentVersion\StorageSense\Parameters\StoragePolicy','01',0)
+    Tweak_DisableNotifications = @('HKCU:\Software\Policies\Microsoft\Windows\Explorer','DisableNotificationCenter',1)
+}
+function Update-PetraTweakStates {
+    try { $build = [int](Get-ItemProperty 'HKLM:\SOFTWARE\Microsoft\Windows NT\CurrentVersion' -ErrorAction SilentlyContinue).CurrentBuildNumber } catch { $build = 0 }
+    foreach ($id in $script:TweakCheckboxes.Keys) {
+        $box = $script:TweakCheckboxes[$id]
+        $risk = if ($id -match 'BitLocker|Remove|DeepOneDrive|Services|DisableIPv6|DiskCleanup|BlockAdobe|S3Sleep|S0Standby|PeripheralBlock') { 'Yuksek risk' }
+                elseif ($id -match 'FileExt|HiddenFiles|DarkMode|TaskbarLeft|RestorePoint') { 'Dusuk risk' } else { 'Orta risk' }
+        $state = 'Elle kontrol'
+        $spec = $script:TrackedTweaks[$id]
+        if ($spec) {
+            try { $current = Get-ItemPropertyValue -LiteralPath $spec[0] -Name $spec[1] -ErrorAction Stop }
+            catch { $current = $null }
+            $state = if ($null -eq $current) { 'Belirsiz' } elseif ($current -eq $spec[2]) { 'Uygulandi' } else { 'Farkli' }
+        }
+        if ($build -and (($build -lt 22000 -and $id -in 'Tweak_TaskbarLeft','Tweak_RemoveWidgets','Tweak_RemoveHomeGallery','Tweak_BatteryPct','Tweak_HideSettingsHome') -or ($build -lt 22621 -and $id -eq 'Tweak_EndTaskOnTaskbar'))) {
+            $state = 'Bu surumde desteklenmiyor'
+            $box.IsChecked = $false
+            $box.IsEnabled = $false
+            $script:TweakCards[$id].IsEnabled = $false
+        }
+        $desc = $script:TweakCards[$id].Child.Children[1]
+        $desc.Text = "$risk  /  $state  -  " + (Decode-U $box.Tag.Desc)
+    }
+}
+
+# Local inventory and Windows servicing. No calls into the activation script.
+$script:ViewLicense = $script:window.FindName('ViewLicense')
+$script:BtnNavLicense = $script:window.FindName('BtnNavLicense')
+$script:BtnNavLicense.Add_Click({ Switch-Tab License })
+$script:LicenseReport = $script:window.FindName('LicenseReport')
+$script:LicenseSummary = $script:window.FindName('LicenseSummary')
+$script:LicenseSave = $script:window.FindName('LicenseSave')
+
+function Show-LicenseResult($msg) {
+    $script:LicenseSummary.Text = Decode-U $msg.Title
+    $script:LicenseReport.Text = Decode-U $msg.Text
+    $script:LicenseReport.ScrollToHome()
+    $script:LicenseSave.IsEnabled = $true
+}
+
+$script:LicenseSave.Add_Click({
+    $dlg = New-Object Microsoft.Win32.SaveFileDialog
+    $dlg.Filter = 'PETRA |*.txt'
+    $dlg.FileName = "PETRA-Lisans-$(Get-Date -Format yyyyMMdd-HHmmss).txt"
+    if ($dlg.ShowDialog($script:window)) {
+        try {
+            [IO.File]::WriteAllText($dlg.FileName, ($script:LicenseSummary.Text + [Environment]::NewLine + $script:LicenseReport.Text),[Text.Encoding]::UTF8)
+            Write-UiLog '[OK] Lisans raporu kaydedildi.'
+        } catch { Write-UiLog "[!] $_" }
+    }
+})
+foreach ($link in @{
+    LicenseWindows='ms-settings:activation'
+    LicenseOffice='https://account.microsoft.com/services'
+    LicenseApps='ms-settings:appsfeatures'
+}.GetEnumerator()) {
+    $button = $script:window.FindName($link.Key)
+    $button.Tag = $link.Value
+    $button.Add_Click({
+        param($sender,$e)
+        try { Start-Process -FilePath $sender.Tag -ErrorAction Stop } catch { Write-UiLog "[!] $_" }
+    })
+}
+
+$script:LicenseWorker = {
+    param($p)
+    $ErrorActionPreference = 'Stop'
+    $lines = [Collections.Generic.List[string]]::new()
+    $warnings = 0
+    function Add-Product($item) {
+        $states = @('Lisanss\u0131z','Lisansl\u0131','\u0130lk kullan\u0131m s\u00fcresi','Ek kullan\u0131m s\u00fcresi',
+                    'Orijinallik do\u011frulama s\u00fcresi','Bildirim modunda','Uzat\u0131lm\u0131\u015f s\u00fcre')
+        $state = 'Bilinmiyor'
+        if ($null -ne $item.LicenseStatus -and [int]$item.LicenseStatus -in 0..6) {
+            $state = $states[[int]$item.LicenseStatus]
+        }
+        $lines.Add("$($item.Name)  /  $state")
+        if ($item.Description) { $lines.Add("Kanal bilgisi: $($item.Description)") }
+        if ($item.GracePeriodRemaining -gt 0) {
+            $lines.Add("Bildirilen kalan s\u00fcre: $($item.GracePeriodRemaining) dakika")
+        }
+        if ($item.LicenseStatusReason) {
+            $lines.Add(('Durum kodu: 0x{0:X8}' -f $item.LicenseStatusReason))
+        }
+    }
+    try {
+        switch ($p.Action) {
+            'LicenseScan' {
+                Status-Bg 'Windows ve Office' 15
+                $lines.Add('WINDOWS')
+                try {
+                    $os = Get-CimInstance Win32_OperatingSystem -OperationTimeoutSec 10
+                    $lines.Add("$($os.Caption) / $($os.OSArchitecture) / $($os.Version)")
+                    $cv = Get-ItemProperty 'HKLM:\SOFTWARE\Microsoft\Windows NT\CurrentVersion'
+                    $lines.Add("S\u00fcr\u00fcm: $($cv.DisplayVersion) / $($cv.EditionID) / $($os.BuildNumber).$($cv.UBR)")
+                } catch { $warnings++; $lines.Add('Windows s\u00fcr\u00fcm\u00fc okunamad\u0131.') }
+                $products = @()
+                try {
+                    $products = @(Get-CimInstance SoftwareLicensingProduct -Filter 'PartialProductKey IS NOT NULL' -Property Name,Description,ApplicationID,LicenseStatus,LicenseStatusReason,GracePeriodRemaining -OperationTimeoutSec 20)
+                    $windows = @($products | Where-Object ApplicationID -eq '55c92734-d682-4d71-983e-d6ec3f16059f')
+                    foreach ($entry in $windows) { Add-Product $entry }
+                    if (!$windows.Count) { $lines.Add('Windows lisans kayd\u0131 bulunamad\u0131.') }
+                } catch { $warnings++; $lines.Add('Lisans sa\u011flay\u0131c\u0131s\u0131 yan\u0131t vermedi. WMI do\u011frulamas\u0131n\u0131 deneyin.') }
+                Status-Bg 'Office' 50
+                $lines.Add('')
+                $lines.Add('OFFICE')
+                $office = @($products | Where-Object { $_.Name -match 'Office|Visio|Project|Microsoft 365' })
+                try {
+                    $office += @(Get-CimInstance OfficeSoftwareProtectionProduct -Filter 'PartialProductKey IS NOT NULL' -Property Name,Description,LicenseStatus,LicenseStatusReason,GracePeriodRemaining -OperationTimeoutSec 10)
+                } catch { $lines.Add('Eski Office lisans sa\u011flay\u0131c\u0131s\u0131na eri\u015filemedi.') }
+                foreach ($entry in $office) { Add-Product $entry }
+                $hasC2R = $false
+                foreach ($root in 'HKLM:\SOFTWARE','HKLM:\SOFTWARE\WOW6432Node') {
+                    $key = "$root\Microsoft\Office\ClickToRun\Configuration"
+                    if (!(Test-Path -LiteralPath $key)) { continue }
+                    $cfg = Get-ItemProperty -LiteralPath $key
+                    $hasC2R = $true
+                    $lines.Add("\u00dcr\u00fcn: $($cfg.ProductReleaseIds) / $($cfg.Platform) / $($cfg.VersionToReport)")
+                    $channel = if ($cfg.UpdateChannel) { $cfg.UpdateChannel } else { $cfg.CDNBaseUrl }
+                    if ($channel) {
+                        $name = switch -Regex ($channel) {
+                            '492350f6-3a01-4f97-b9c0-c7c6ddf67d60' { 'G\u00fcncel' }
+                            '55336b82-a18d-4dd6-b5f6-9e5095c314a6' { 'Ayl\u0131k Kurumsal' }
+                            '7ffbc6bf-bc32-4f92-8982-f9dd17fd3114' { 'Alt\u0131 Ayl\u0131k Kurumsal' }
+                            default { 'Di\u011fer veya \u00f6zel kanal' }
+                        }
+                        $lines.Add("G\u00fcncelleme kanal\u0131: $name")
+                    }
+                    break
+                }
+                if (!$hasC2R) {
+                    $seen = @{}
+                    foreach ($root in 'HKLM:\SOFTWARE','HKLM:\SOFTWARE\WOW6432Node') {
+                        $uninstall = "$root\Microsoft\Windows\CurrentVersion\Uninstall"
+                        if (!(Test-Path -LiteralPath $uninstall)) { continue }
+                        foreach ($app in Get-ItemProperty "$uninstall\*" -ErrorAction SilentlyContinue) {
+                            if ($app.DisplayName -notmatch '^Microsoft (Office|Visio|Project|365)\b' -or $app.SystemComponent -eq 1) { continue }
+                            $label = "$($app.DisplayName) / $($app.DisplayVersion)"
+                            if (!$seen[$label]) { $lines.Add($label); $seen[$label]=$true }
+                        }
+                    }
+                }
+                if (!$office.Count) { $lines.Add('Yerel Office lisans kayd\u0131 bulunamad\u0131. Bu durum lisanss\u0131z oldu\u011fu anlam\u0131na gelmez.') }
+                $lines.Add('Microsoft 365 aboneli\u011fini Office > Dosya > Hesap \u00fczerinden do\u011frulay\u0131n.')
+                Status-Bg 'Hizmetler' 75
+                $lines.Add('')
+                $lines.Add('H\u0130ZMETLER')
+                foreach ($svc in 'sppsvc','ClipSVC','LicenseManager','Winmgmt','osppsvc','ClickToRunSvc') {
+                    try {
+                        $service = Get-Service -Name $svc
+                        $state = switch ([string]$service.Status) {
+                            Running { '\u00c7al\u0131\u015f\u0131yor' }
+                            Stopped { 'Durduruldu' }
+                            default { [string]$service.Status }
+                        }
+                        $lines.Add("$svc / $state")
+                    } catch { $lines.Add("$svc / Bulunamad\u0131 veya eri\u015filemiyor") }
+                }
+                $lines.Add('\u0130ste\u011fe ba\u011fl\u0131 hizmetlerin durmas\u0131 tek ba\u015f\u0131na hata de\u011fildir.')
+                $lines.Add('')
+                $lines.Add('SON 7 G\u00dcN / L\u0130SANS OLAYLARI')
+                try {
+                    $events = Get-WinEvent -FilterHashtable @{ LogName='Application';ProviderName='Microsoft-Windows-Security-SPP';Level=2,3;StartTime=(Get-Date).AddDays(-7) } -MaxEvents 10
+                    foreach ($event in $events) {
+                        $code = [regex]::Match([string]$event.Message,'(?i)0x[0-9a-f]{8}').Value
+                        $lines.Add("$($event.TimeCreated) / Olay $($event.Id) / $code")
+                    }
+                } catch {
+                    if ($_.FullyQualifiedErrorId -like 'NoMatchingEventsFound*') { $lines.Add('Hata veya uyar\u0131 bulunamad\u0131.') }
+                    else { $warnings++; $lines.Add('Olay g\u00fcnl\u00fc\u011f\u00fc okunamad\u0131.') }
+                }
+            }
+            'LicenseLogs' {
+                $dest = Join-Path $p.Folder ("PETRA-" + [guid]::NewGuid().ToString('N'))
+                [void][IO.Directory]::CreateDirectory($dest)
+                foreach ($file in 'CBS\CBS.log','DISM\dism.log') {
+                    try {
+                        Copy-Item -LiteralPath "$env:SystemRoot\Logs\$file" -Destination $dest
+                        $lines.Add("Yedeklendi: $file")
+                    } catch { $warnings++; $lines.Add("Kopyalanamad\u0131: $file") }
+                }
+                $lines.Add($dest)
+            }
+            'LicenseVerify' {
+                $out = & "$env:SystemRoot\System32\wbem\winmgmt.exe" /verifyrepository 2>&1
+                if ($LASTEXITCODE) { $warnings++ }
+                $lines.Add("WMI do\u011frulama \u00e7\u0131k\u0131\u015f kodu: $LASTEXITCODE")
+                $lines.Add(($out -join [Environment]::NewLine))
+                $lines.Add('Depo de\u011fi\u015ftirilmedi.')
+            }
+            'LicenseRepair' {
+                Status-Bg 'DISM' 15
+                $null = & "$env:SystemRoot\System32\dism.exe" /Online /Cleanup-Image /RestoreHealth /NoRestart
+                $lines.Add("DISM \u00e7\u0131k\u0131\u015f kodu: $LASTEXITCODE")
+                if ($LASTEXITCODE -ne 0) {
+                    $warnings++
+                    $lines.Add('SFC ba\u015flat\u0131lmad\u0131. DISM g\u00fcnl\u00fc\u011f\u00fcn\u00fc ve yeniden ba\u015flatma gereksinimini kontrol edin.')
+                    break
+                }
+                Status-Bg 'SFC' 65
+                $null = & "$env:SystemRoot\System32\sfc.exe" /scannow
+                if ($LASTEXITCODE) { $warnings++ }
+                $lines.Add("SFC \u00e7\u0131k\u0131\u015f kodu: $LASTEXITCODE")
+                $lines.Add('Ayr\u0131nt\u0131lar i\u00e7in CBS ve DISM g\u00fcnl\u00fcklerini inceleyin.')
+            }
+        }
+    } catch { $warnings++; $lines.Add("\u0130\u015flem kesildi: $($_.Exception.Message)") }
+    $summary = "$($p.Title) / $(Get-Date -Format 'dd.MM.yyyy HH:mm')"
+    if ($warnings) { $summary += " / $warnings uyar\u0131"; Log-Bg "[!] $summary" }
+    else { Log-Bg "[i] $summary" }
+    $sync.UiQueue.Enqueue(@{Kind='license';Title=$summary;Text=($lines -join [Environment]::NewLine)})
+}
+foreach ($id in 'LicenseScan','LicenseVerify','LicenseRepair','LicenseLogs') {
+    $script:window.FindName($id).Add_Click({
+        param($sender,$e)
+        if ($sync.IsBusy) { Write-UiLog '[!] Devam eden islemi bekleyin.'; return }
+        $params = @{Action=$sender.Name;Title=$sender.Content}
+        if ($sender.Name -eq 'LicenseRepair') {
+            if (!(Confirm-Action (Decode-U 'DISM ve SFC Windows sistem dosyalar\u0131n\u0131 de\u011fi\u015ftirebilir ve internet kullanabilir. Onar\u0131m ba\u015flat\u0131ls\u0131n m\u0131?'))) { return }
+        }
+        if ($sender.Name -eq 'LicenseLogs') {
+            $picker = New-Object System.Windows.Forms.FolderBrowserDialog
+            try {
+                $picker.Description = Decode-U 'CBS ve DISM g\u00fcnl\u00fckleri kullan\u0131c\u0131 adlar\u0131 ve dosya yollar\u0131 i\u00e7erebilir. Yedek klas\u00f6r\u00fcn\u00fc se\u00e7in.'
+                if ($picker.ShowDialog() -ne 'OK') { return }
+                $params.Folder = $picker.SelectedPath
+            } finally { $picker.Dispose() }
+        }
+        Start-BackgroundTask $sender.Content $params $script:LicenseWorker
+    })
+}
+
 # --- BASLANGIC ILKLENDIRMESI ---
 # CLI preset modunda arayuzu acma (gelistirme yukleyicisinde de ayni davranis).
 if ($script:PetraCliOnly) { return }
@@ -9243,7 +9903,8 @@ try {
 # kaynaklara baglar, boylece tema degisiminde yeniden cizim gerekmez.
 Set-PetraThemeResources
 Initialize-CategoryPills
-Render-Apps
+Initialize-PetraHome
+Switch-Tab "Home"
 try { Start-IconPreloader } catch { $sync.IconDownloadsReady = $true }
 Render-Tweaks
 Render-Features

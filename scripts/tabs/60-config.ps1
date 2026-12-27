@@ -28,13 +28,12 @@ function Import-PetraConfigFile([string]$path) {
         }
         foreach ($id in $validAppIds.Keys) {
             $script:SelectedApps[$id] = $true
-            $script:ManualAppSelections[$id] = $true
             if ($script:AllAppCheckboxes.ContainsKey($id)) { $script:AllAppCheckboxes[$id].IsChecked = $true }
         }
         foreach ($t in @($imp.Tweaks)) {
             $tKey = Get-OrdinalIgnoreCaseKey $script:TweakCheckboxes ([string]$t)
             if ($tKey) {
-                $script:TweakCheckboxes[$tKey].IsChecked = $true
+                if ($script:TweakCheckboxes[$tKey].IsEnabled) { $script:TweakCheckboxes[$tKey].IsChecked = $true }
                 $script:ManualTweakSelections[$tKey] = $true
             }
         }

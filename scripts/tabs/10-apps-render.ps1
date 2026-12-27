@@ -47,6 +47,15 @@ function Initialize-CategoryPills {
     [void]$script:CategoryButtonPanel.Children.Add($btnInst)
     $script:CategoryButtons["INSTALLED"] = $btnInst
 
+    foreach ($key in 'FAVORITES','SELECTED','MISSING','UPDATES') {
+        $btn = New-Object System.Windows.Controls.Button
+        $btn.Style = $script:window.FindResource("CatPillStyle")
+        $btn.Content = Decode-U (@{FAVORITES='\u2605 Favoriler'; SELECTED='Se\u00e7ili'; MISSING='Kurulu de\u011fil'; UPDATES='G\u00fcncellenebilir'}[$key])
+        $btn.Tag = $key
+        $btn.Add_Click({ param($sender,$e) Open-PetraFilter $sender.Tag })
+        [void]$script:CategoryButtonPanel.Children.Add($btn)
+        $script:CategoryButtons[$key] = $btn
+    }
     foreach ($cat in $script:AppCategories) {
         $cName = $cat.Category
         $btn = New-Object System.Windows.Controls.Button
@@ -192,8 +201,6 @@ function Render-InstalledStrip {
             $pkgId = [string]$sender.Tag
             $newState = -not ($script:SelectedApps[$pkgId] -eq $true)
             $script:SelectedApps[$pkgId] = $newState
-            if ($newState) { $script:ManualAppSelections[$pkgId] = $true }
-            else { [void]$script:ManualAppSelections.Remove($pkgId) }
             if ($script:AllAppCheckboxes.ContainsKey($pkgId)) {
                 $script:AllAppCheckboxes[$pkgId].IsChecked = $newState
             }
@@ -245,7 +252,7 @@ function Build-AppsUI {
     $script:IconRefreshDone = $false
     $script:IconRefreshSeen = -1
     Render-InstalledStrip
-    $script:MainStackPanel.Children.Clear()
+    $script:MainStackPanel.Items.Clear()
     $script:AppCheckboxes.Clear()
     $script:AllAppCheckboxes.Clear()
     $script:AppCards.Clear()
@@ -261,207 +268,219 @@ function Build-AppsUI {
         $catHeader.FontWeight = "Bold"
         Set-ThemeRef $catHeader "Foreground" "AccentColor"
         $catHeader.Margin = New-Object System.Windows.Thickness(6, 18, 6, 8)
-        [void]$script:MainStackPanel.Children.Add($catHeader)
 
-        $wrap = New-Object System.Windows.Controls.Primitives.UniformGrid
-        $wrap.Columns = 2
 
         $groupCards = @()
         foreach ($app in $cat.Apps) {
-            $isInstalled = ($sync.InstalledApps -and $sync.InstalledApps[$app.Id] -eq $true)
-
-            $card = New-Object System.Windows.Controls.Border
-            Set-ThemeRef $card "Background" "CardBg"
-            if ($isInstalled) { Set-ThemeRef $card "BorderBrush" "SuccessBorder" }
-            else { Set-ThemeRef $card "BorderBrush" "BorderBrushColor" }
-            $card.BorderThickness = New-Object System.Windows.Thickness(1)
-            $card.CornerRadius = New-Object System.Windows.CornerRadius(8)
-            $card.Padding = New-Object System.Windows.Thickness(12, 10, 12, 10)
-            $card.Margin = New-Object System.Windows.Thickness(5)
-            $card.Cursor = [System.Windows.Input.Cursors]::Hand
-            $script:AppCards[$app.Id] = $card
-            if ($script:SelectedApps[$app.Id] -eq $true) {
-                Set-ThemeRef $card "Background" "SelectedBg"
-                Set-ThemeRef $card "BorderBrush" "SelectedBorder"
-                $card.BorderThickness = New-Object System.Windows.Thickness(1.5)
-            }
-
-            $rowGrid = New-Object System.Windows.Controls.Grid
-            $colIcon = New-Object System.Windows.Controls.ColumnDefinition
-            $colIcon.Width = New-Object System.Windows.GridLength(54)
-            $colText = New-Object System.Windows.Controls.ColumnDefinition
-            $colText.Width = New-Object System.Windows.GridLength(1, [System.Windows.GridUnitType]::Star)
-            [void]$rowGrid.ColumnDefinitions.Add($colIcon)
-            [void]$rowGrid.ColumnDefinitions.Add($colText)
-
-            $leftStack = New-Object System.Windows.Controls.StackPanel
-            $leftStack.HorizontalAlignment = "Center"
-            $leftStack.VerticalAlignment = "Top"
-            $leftStack.Margin = New-Object System.Windows.Thickness(0, 1, 8, 0)
-
-            $iconHost = New-Object System.Windows.Controls.Grid
-            $iconHost.Width = 40
-            $iconHost.Height = 40
-            $iconHost.HorizontalAlignment = "Center"
-
-            $fallbackBorder = New-Object System.Windows.Controls.Border
-            Set-ThemeRef $fallbackBorder "Background" "HoverBg"
-            if ($isInstalled) { $fallbackBorder.BorderBrush = Get-Brush "#22543D" }
-            else { Set-ThemeRef $fallbackBorder "BorderBrush" "BorderBrushColor" }
-            $fallbackBorder.BorderThickness = New-Object System.Windows.Thickness(1)
-            $fallbackBorder.CornerRadius = New-Object System.Windows.CornerRadius(6)
-
-            $cleanName = ([string]$app.Name).TrimStart('.')
-            $initialChar = if ($cleanName.Length -gt 0) { $cleanName.Substring(0, 1).ToUpperInvariant() } else { "A" }
-            $fallbackText = New-Object System.Windows.Controls.TextBlock
-            $fallbackText.Text = $initialChar
-            $fallbackText.FontSize = 14
-            $fallbackText.FontWeight = "Bold"
-            if ($isInstalled) { Set-ThemeRef $fallbackText "Foreground" "SuccessFg" }
-            else { Set-ThemeRef $fallbackText "Foreground" "AccentColor" }
-            $fallbackText.HorizontalAlignment = "Center"
-            $fallbackText.VerticalAlignment = "Center"
-            $fallbackBorder.Child = $fallbackText
-            [void]$iconHost.Children.Add($fallbackBorder)
-
-            if ($app.PSObject.Properties["Icon"] -and -not [string]::IsNullOrWhiteSpace($app.Icon)) {
-                $logoImg = New-Object System.Windows.Controls.Image
-                $logoImg.Width = 30
-                $logoImg.Height = 30
-                $logoImg.Stretch = [System.Windows.Media.Stretch]::Uniform
-                $logoImg.HorizontalAlignment = "Center"
-                $logoImg.VerticalAlignment = "Center"
-                [System.Windows.Media.RenderOptions]::SetBitmapScalingMode($logoImg, [System.Windows.Media.BitmapScalingMode]::HighQuality)
-                $logoImg.Visibility = "Collapsed"
-                [void]$iconHost.Children.Add($logoImg)
-
-                $cachedSource = Get-CachedImageSource $app.Icon
-                if ($cachedSource) {
-                    $logoImg.Source = $cachedSource
-                    $logoImg.Visibility = "Visible"
-                    $fallbackBorder.Visibility = "Collapsed"
-                } else {
-                    $fallbackBorder.Visibility = "Visible"
-                }
-                [void]$script:IconTargets.Add(@{ Url = $app.Icon; Image = $logoImg; Fallback = $fallbackBorder })
-            }
-            [void]$leftStack.Children.Add($iconHost)
-
-            $instBadge = New-Object System.Windows.Controls.Border
-            Set-ThemeRef $instBadge "Background" "SuccessBg"
-            Set-ThemeRef $instBadge "BorderBrush" "SuccessBorder"
-            $instBadge.BorderThickness = New-Object System.Windows.Thickness(1)
-            $instBadge.CornerRadius = New-Object System.Windows.CornerRadius(3)
-            $instBadge.Padding = New-Object System.Windows.Thickness(3, 1, 3, 1)
-            $instBadge.Margin = New-Object System.Windows.Thickness(0, 4, 0, 0)
-            $instBadge.HorizontalAlignment = "Center"
-            $instBadge.Visibility = if ($isInstalled) { "Visible" } else { "Collapsed" }
-
-            $instBadgeTxt = New-Object System.Windows.Controls.TextBlock
-            $instBadgeTxt.Text = Decode-U "Y\u00FCkl\u00FC"
-            $instBadgeTxt.FontSize = 9
-            $instBadgeTxt.FontWeight = "Bold"
-            Set-ThemeRef $instBadgeTxt "Foreground" "SuccessFg"
-            $instBadgeTxt.HorizontalAlignment = "Center"
-            $instBadge.Child = $instBadgeTxt
-            [void]$leftStack.Children.Add($instBadge)
-
-            [System.Windows.Controls.Grid]::SetColumn($leftStack, 0)
-            [void]$rowGrid.Children.Add($leftStack)
-
-            # Sag Metin ve CheckBox Alani
-            $sp = New-Object System.Windows.Controls.StackPanel
-            [System.Windows.Controls.Grid]::SetColumn($sp, 1)
-
-            $cb = New-Object System.Windows.Controls.CheckBox
-            $cb.Tag = $app.Id
-            $cb.IsChecked = ($script:SelectedApps[$app.Id] -eq $true)
-            if ($isInstalled) { Set-ThemeRef $cb "Foreground" "SuccessFg" }
-            else { $cb.Foreground = Get-Brush "#F4F4F5" }
-            $cb.FontWeight = "SemiBold"
-            $cb.FontSize = 13
-            $cb.Content = $app.Name
-
-            $cb.Add_Checked({
-                param($s, $e)
-                $appId = [string]$s.Tag
-                $script:SelectedApps[$appId] = $true
-                if (-not $script:SuppressManualTracking) { $script:ManualAppSelections[$appId] = $true }
-                Update-AppCardVisual $appId
-                Update-AllSelectionCounts
+            # Realize only rows requested by the virtualizing ListBox.
+            $slot = [Windows.Controls.Border]::new()
+            $slot.MinHeight = 98
+            $slot.Tag = $app
+            $slot.Add_Loaded({
+                param($sender,$e)
+                if (!$sender.Child) { Initialize-AppCard $sender }
             })
-            $cb.Add_Unchecked({
-                param($s, $e)
-                $appId = [string]$s.Tag
-                $script:SelectedApps[$appId] = $false
-                if (-not $script:SuppressManualTracking) { [void]$script:ManualAppSelections.Remove($appId) }
-                Update-AppCardVisual $appId
-                Update-AllSelectionCounts
-            })
-
-            $descBlock = New-Object System.Windows.Controls.TextBlock
-            $descBlock.Text = $app.Description
-            $descBlock.FontSize = 11
-            Set-ThemeRef $descBlock "Foreground" "TextMuted"
-            $descBlock.TextWrapping = "Wrap"
-            $descBlock.Margin = New-Object System.Windows.Thickness(22, 2, 0, 0)
-
-            $idBlock = New-Object System.Windows.Controls.TextBlock
-            $idBlock.Text = $app.Id
-            $idBlock.FontSize = 10
-            Set-ThemeRef $idBlock "Foreground" "TextDim"
-            $idBlock.Margin = New-Object System.Windows.Thickness(22, 2, 0, 0)
-
-            [void]$sp.Children.Add($cb)
-            [void]$sp.Children.Add($descBlock)
-            [void]$sp.Children.Add($idBlock)
-            [void]$rowGrid.Children.Add($sp)
-
-            $card.Child = $rowGrid
-            $card.Tag = $cb
-
-            $card.Add_MouseLeftButtonUp({
-                param($sender, $e)
-                if ($e.OriginalSource -isnot [System.Windows.Controls.Primitives.ToggleButton]) {
-                    $innerCb = $sender.Tag
-                    if ($innerCb) {
-                        $innerCb.IsChecked = -not $innerCb.IsChecked
-                    }
-                }
-            })
-
-            # Hover: yumusak yukselme/parlama hissi (arka plan + kenar rengi)
-            $card.Add_MouseEnter({
-                param($sender, $e)
-                $cid = [string]$sender.Tag.Tag
-                if ($script:SelectedApps[$cid] -ne $true) {
-                    Set-ThemeRef $sender "Background" "HoverBg"
-                    Set-ThemeRef $sender "BorderBrush" "AccentColor"
-                }
-            })
-            $card.Add_MouseLeave({
-                param($sender, $e)
-                Update-AppCardVisual ([string]$sender.Tag.Tag)
-            })
-
-            [void]$wrap.Children.Add($card)
-            $script:AllAppCheckboxes[$app.Id] = $cb
-            $script:AppCardMeta[$app.Id] = @{
-                Badge          = $instBadge
-                Cb             = $cb
-                FallbackBorder = $fallbackBorder
-                FallbackText   = $fallbackText
-            }
-            $groupCards += @{ App = $app; Card = $card }
+            $groupCards += @{ App = $app; Card = $slot }
         }
-        [void]$script:MainStackPanel.Children.Add($wrap)
+
         $script:AppCategoryGroups += @{
             Name   = $catName
             Header = $catHeader
-            Wrap   = $wrap
+
             Cards  = $groupCards
         }
     }
+}
+
+function Initialize-AppCard($slot) {
+    $app = $slot.Tag
+    $isInstalled = ($sync.InstalledApps -and $sync.InstalledApps[$app.Id] -eq $true)
+
+    $card = New-Object System.Windows.Controls.Border
+    Set-ThemeRef $card "Background" "CardBg"
+    if ($isInstalled) { Set-ThemeRef $card "BorderBrush" "SuccessBorder" }
+    else { Set-ThemeRef $card "BorderBrush" "BorderBrushColor" }
+    $card.BorderThickness = New-Object System.Windows.Thickness(1)
+    $card.CornerRadius = New-Object System.Windows.CornerRadius(8)
+    $card.Padding = New-Object System.Windows.Thickness(12, 10, 12, 10)
+    $card.Margin = New-Object System.Windows.Thickness(5)
+    $card.Cursor = [System.Windows.Input.Cursors]::Hand
+    $script:AppCards[$app.Id] = $card
+    if ($script:SelectedApps[$app.Id] -eq $true) {
+        Set-ThemeRef $card "Background" "SelectedBg"
+        Set-ThemeRef $card "BorderBrush" "SelectedBorder"
+        $card.BorderThickness = New-Object System.Windows.Thickness(1.5)
+    }
+
+    $rowGrid = New-Object System.Windows.Controls.Grid
+    $colIcon = New-Object System.Windows.Controls.ColumnDefinition
+    $colIcon.Width = New-Object System.Windows.GridLength(54)
+    $colText = New-Object System.Windows.Controls.ColumnDefinition
+    $colText.Width = New-Object System.Windows.GridLength(1, [System.Windows.GridUnitType]::Star)
+    [void]$rowGrid.ColumnDefinitions.Add($colIcon)
+    [void]$rowGrid.ColumnDefinitions.Add($colText)
+
+    $leftStack = New-Object System.Windows.Controls.StackPanel
+    $leftStack.HorizontalAlignment = "Center"
+    $leftStack.VerticalAlignment = "Top"
+    $leftStack.Margin = New-Object System.Windows.Thickness(0, 1, 8, 0)
+
+    $iconHost = New-Object System.Windows.Controls.Grid
+    $iconHost.Width = 40
+    $iconHost.Height = 40
+    $iconHost.HorizontalAlignment = "Center"
+
+    $fallbackBorder = New-Object System.Windows.Controls.Border
+    Set-ThemeRef $fallbackBorder "Background" "HoverBg"
+    if ($isInstalled) { $fallbackBorder.BorderBrush = Get-Brush "#22543D" }
+    else { Set-ThemeRef $fallbackBorder "BorderBrush" "BorderBrushColor" }
+    $fallbackBorder.BorderThickness = New-Object System.Windows.Thickness(1)
+    $fallbackBorder.CornerRadius = New-Object System.Windows.CornerRadius(6)
+
+    $cleanName = ([string]$app.Name).TrimStart('.')
+    $initialChar = if ($cleanName.Length -gt 0) { $cleanName.Substring(0, 1).ToUpperInvariant() } else { "A" }
+    $fallbackText = New-Object System.Windows.Controls.TextBlock
+    $fallbackText.Text = $initialChar
+    $fallbackText.FontSize = 14
+    $fallbackText.FontWeight = "Bold"
+    if ($isInstalled) { Set-ThemeRef $fallbackText "Foreground" "SuccessFg" }
+    else { Set-ThemeRef $fallbackText "Foreground" "AccentColor" }
+    $fallbackText.HorizontalAlignment = "Center"
+    $fallbackText.VerticalAlignment = "Center"
+    $fallbackBorder.Child = $fallbackText
+    [void]$iconHost.Children.Add($fallbackBorder)
+
+    if ($app.PSObject.Properties["Icon"] -and -not [string]::IsNullOrWhiteSpace($app.Icon)) {
+        $logoImg = New-Object System.Windows.Controls.Image
+        $logoImg.Width = 30
+        $logoImg.Height = 30
+        $logoImg.Stretch = [System.Windows.Media.Stretch]::Uniform
+        $logoImg.HorizontalAlignment = "Center"
+        $logoImg.VerticalAlignment = "Center"
+        [System.Windows.Media.RenderOptions]::SetBitmapScalingMode($logoImg, [System.Windows.Media.BitmapScalingMode]::HighQuality)
+        $logoImg.Visibility = "Collapsed"
+        [void]$iconHost.Children.Add($logoImg)
+
+        $cachedSource = Get-CachedImageSource $app.Icon
+        if ($cachedSource) {
+            $logoImg.Source = $cachedSource
+            $logoImg.Visibility = "Visible"
+            $fallbackBorder.Visibility = "Collapsed"
+        } else {
+            $fallbackBorder.Visibility = "Visible"
+        }
+        [void]$script:IconTargets.Add(@{ Url = $app.Icon; Image = $logoImg; Fallback = $fallbackBorder })
+    }
+    [void]$leftStack.Children.Add($iconHost)
+
+    $instBadge = New-Object System.Windows.Controls.Border
+    Set-ThemeRef $instBadge "Background" "SuccessBg"
+    Set-ThemeRef $instBadge "BorderBrush" "SuccessBorder"
+    $instBadge.BorderThickness = New-Object System.Windows.Thickness(1)
+    $instBadge.CornerRadius = New-Object System.Windows.CornerRadius(3)
+    $instBadge.Padding = New-Object System.Windows.Thickness(3, 1, 3, 1)
+    $instBadge.Margin = New-Object System.Windows.Thickness(0, 4, 0, 0)
+    $instBadge.HorizontalAlignment = "Center"
+    $instBadge.Visibility = if ($isInstalled) { "Visible" } else { "Collapsed" }
+
+    $instBadgeTxt = New-Object System.Windows.Controls.TextBlock
+    $instBadgeTxt.Text = Decode-U "Y\u00FCkl\u00FC"
+    $instBadgeTxt.FontSize = 9
+    $instBadgeTxt.FontWeight = "Bold"
+    Set-ThemeRef $instBadgeTxt "Foreground" "SuccessFg"
+    $instBadgeTxt.HorizontalAlignment = "Center"
+    $instBadge.Child = $instBadgeTxt
+    [void]$leftStack.Children.Add($instBadge)
+
+    [System.Windows.Controls.Grid]::SetColumn($leftStack, 0)
+    [void]$rowGrid.Children.Add($leftStack)
+
+    # Sag Metin ve CheckBox Alani
+    $sp = New-Object System.Windows.Controls.StackPanel
+    [System.Windows.Controls.Grid]::SetColumn($sp, 1)
+
+    $cb = New-Object System.Windows.Controls.CheckBox
+    $cb.Tag = $app.Id
+    $cb.IsChecked = ($script:SelectedApps[$app.Id] -eq $true)
+    if ($isInstalled) { Set-ThemeRef $cb "Foreground" "SuccessFg" }
+    else { $cb.Foreground = Get-Brush "#F4F4F5" }
+    $cb.FontWeight = "SemiBold"
+    $cb.FontSize = 13
+    $cb.Content = $app.Name
+
+    $cb.Add_Checked({
+        param($s, $e)
+        $appId = [string]$s.Tag
+        $script:SelectedApps[$appId] = $true
+        Update-AppCardVisual $appId
+        Update-AllSelectionCounts
+    })
+    $cb.Add_Unchecked({
+        param($s, $e)
+        $appId = [string]$s.Tag
+        $script:SelectedApps[$appId] = $false
+        if ($script:ActiveCategory -eq 'SELECTED') { $script:SearchDebounceTimer.Start() }
+        Update-AppCardVisual $appId
+        Update-AllSelectionCounts
+    })
+
+    $descBlock = New-Object System.Windows.Controls.TextBlock
+    $descBlock.Text = $app.Description
+    $descBlock.FontSize = 11
+    Set-ThemeRef $descBlock "Foreground" "TextMuted"
+    $descBlock.TextWrapping = "Wrap"
+    $descBlock.Margin = New-Object System.Windows.Thickness(22, 2, 0, 0)
+
+    $idBlock = New-Object System.Windows.Controls.TextBlock
+    $idBlock.Text = $app.Id
+    $idBlock.FontSize = 10
+    Set-ThemeRef $idBlock "Foreground" "TextDim"
+    $idBlock.Margin = New-Object System.Windows.Thickness(22, 2, 0, 0)
+
+    [void]$sp.Children.Add($cb)
+    [void]$sp.Children.Add($descBlock)
+    [void]$sp.Children.Add($idBlock)
+    [void]$rowGrid.Children.Add($sp)
+
+    $card.Child = $rowGrid
+    $card.Tag = $cb
+    Add-PetraAppMenu $card $app $idBlock
+
+    $card.Add_MouseLeftButtonUp({
+        param($sender, $e)
+        if ($e.OriginalSource -isnot [System.Windows.Controls.Primitives.ToggleButton]) {
+            $innerCb = $sender.Tag
+            if ($innerCb) {
+                $innerCb.IsChecked = -not $innerCb.IsChecked
+            }
+        }
+    })
+
+    # Hover: yumusak yukselme/parlama hissi (arka plan + kenar rengi)
+    $card.Add_MouseEnter({
+        param($sender, $e)
+        $cid = [string]$sender.Tag.Tag
+        if ($script:SelectedApps[$cid] -ne $true) {
+            Set-ThemeRef $sender "Background" "HoverBg"
+            Set-ThemeRef $sender "BorderBrush" "AccentColor"
+        }
+    })
+    $card.Add_MouseLeave({
+        param($sender, $e)
+        Update-AppCardVisual ([string]$sender.Tag.Tag)
+    })
+
+
+    $script:AllAppCheckboxes[$app.Id] = $cb
+    $script:AppCardMeta[$app.Id] = @{
+        Badge          = $instBadge
+        Cb             = $cb
+        FallbackBorder = $fallbackBorder
+        FallbackText   = $fallbackText
+    }
+    $slot.Child = $card
+    if ($script:AppCheckboxes.ContainsKey($app.Id)) { $script:AppCheckboxes[$app.Id] = $cb }
+    $script:IconRefreshDone = $false
 }
 
 # Kategori + arama filtresini sadece gorunurluk uzerinden uygular (hizli).
@@ -470,15 +489,23 @@ function Apply-AppFilter {
     if ($script:TxtSearch) { $query = $script:TxtSearch.Text.Trim().ToLowerInvariant() }
     $script:AppCheckboxes.Clear()
     $active = $script:ActiveCategory
+    foreach ($row in $script:MainStackPanel.Items) {
+        if ($row -is [Windows.Controls.Primitives.UniformGrid]) { $row.Children.Clear() }
+    }
+    $script:MainStackPanel.Items.Clear()
 
     foreach ($group in $script:AppCategoryGroups) {
         $catName = $group.Name
-        $catVisible = ($active -eq "ALL" -or $active -eq "INSTALLED" -or $active -eq $catName)
+        $catVisible = ($active -in @('ALL','INSTALLED','FAVORITES','SELECTED','UPDATES','MISSING') -or $active -eq $catName)
         $shown = 0
         foreach ($entry in $group.Cards) {
             $app = $entry.App
             $card = $entry.Card
             $visible = $catVisible
+            if ($active -eq 'SELECTED') { $visible = $script:SelectedApps[$app.Id] -eq $true }
+            if ($active -eq 'FAVORITES') { $visible = $script:Favorites -contains $app.Id }
+            if ($active -eq 'UPDATES') { $visible = $sync.Available[$app.Id] -eq $true }
+            if ($active -eq 'MISSING') { $visible = $sync.ScanTime -and !$sync.InstalledApps[$app.Id] }
             if ($visible -and $active -eq "INSTALLED" -and (-not $sync.InstalledApps -or $sync.InstalledApps[$app.Id] -ne $true)) {
                 $visible = $false
             }
@@ -492,13 +519,20 @@ function Apply-AppFilter {
             }
             $card.Visibility = if ($visible) { "Visible" } else { "Collapsed" }
             if ($visible) {
+                if (!$shown) { [void]$script:MainStackPanel.Items.Add($group.Header) }
+                if (($shown % 2) -eq 0) {
+                    $row = New-Object Windows.Controls.Primitives.UniformGrid
+                    $row.Columns = 2
+                    [void]$script:MainStackPanel.Items.Add($row)
+                }
+                [void]$row.Children.Add($card)
                 $shown++
                 $script:AppCheckboxes[$app.Id] = $script:AllAppCheckboxes[$app.Id]
             }
         }
         $group.Header.Text = "$catName ($shown)"
         $group.Header.Visibility = if ($shown -gt 0) { "Visible" } else { "Collapsed" }
-        $group.Wrap.Visibility = if ($shown -gt 0) { "Visible" } else { "Collapsed" }
+
     }
     Update-AllSelectionCounts
 }
@@ -571,6 +605,7 @@ $script:IconRefreshTimer.Add_Tick({
         $msg = $sync.UiQueue.Dequeue()
         $drain++
         if ($null -eq $msg) { continue }
+        if ($msg.Kind -notin 'log','status') { Receive-PetraMessage $msg; continue }
         if ($msg.Kind -eq "log") {
             Add-UiLogLine ([string]$msg.Text)
         } else {
@@ -584,8 +619,11 @@ $script:IconRefreshTimer.Add_Tick({
         }
     }
 
+    Complete-PetraJob
     if ($sync.RenderRequested) {
         $sync.RenderRequested = $false
+        Update-PetraStats
+        if (!$script:AppsBuilt) { return }
         # Arka plan taramasi listeyi yenilerken kullanicinin kaydirma konumunu koru.
         $refreshOffset = Get-PanelScrollOffset $script:MainStackPanel
         try { Update-InstalledCardVisuals } catch {}
@@ -646,8 +684,6 @@ $script:BtnClearSearch.Add_Click({
             if ($cb.IsChecked -eq $true) { $cb.IsChecked = $false }
         }
         $script:SelectedApps.Clear()
-        $script:ManualAppSelections.Clear()
-        $script:ActiveAppPresetIds = @()
         Update-AllSelectionCounts
     }
 
@@ -684,99 +720,6 @@ function Add-AppSearchShortcut {
     })
 }
 
-# --- PRESET SECIM FONKSIYONU (PROFILLER ARASI GECISTE OTOMATIK DEGISIR) ---
-function Select-AppPreset([string[]]$ids, [string]$presetTitle) {
-    # Yeni profilin kimliklerini coz ve tekillestir.
-    $newIds = @()
-    foreach ($rawId in $ids) {
-        $rid = Resolve-WingetId $rawId
-        if (-not [string]::IsNullOrWhiteSpace($rid)) { $newIds += $rid }
-    }
-    $newIds = @($newIds | Select-Object -Unique)
-    $newSet = @{}
-    foreach ($id in $newIds) { $newSet[$id] = $true }
-
-    $removed = 0
-    $kept = 0
-    $added = 0
-    $oldPreset = @($script:ActiveAppPresetIds)
-    $script:SuppressManualTracking = $true
-    try {
-        # Onceki profilin ekledigi, yeni profilde olmayan secimleri kaldir.
-        # Kullanicinin elle sectigi uygulamalar korunur.
-        foreach ($oldId in $oldPreset) {
-            if ($newSet.ContainsKey($oldId)) { continue }
-            if ($script:ManualAppSelections[$oldId] -eq $true) {
-                if ($script:SelectedApps[$oldId] -eq $true) { $kept++ }
-                continue
-            }
-            if ($script:SelectedApps[$oldId] -eq $true) { $removed++ }
-            $script:SelectedApps[$oldId] = $false
-            if ($script:AllAppCheckboxes.ContainsKey($oldId)) {
-                $script:AllAppCheckboxes[$oldId].IsChecked = $false
-            }
-        }
-
-        # Yeni profilin uygulamalarini sec.
-        foreach ($id in $newIds) {
-            if ($script:SelectedApps[$id] -ne $true) { $added++ }
-            $script:SelectedApps[$id] = $true
-            if ($script:AllAppCheckboxes.ContainsKey($id)) {
-                $script:AllAppCheckboxes[$id].IsChecked = $true
-            }
-        }
-    } finally {
-        $script:SuppressManualTracking = $false
-    }
-    $script:ActiveAppPresetIds = $newIds
-    Update-AllSelectionCounts
-    Switch-Tab "Apps"
-    $keptNote = if ($kept -gt 0) { ", $kept manuel secim korundu" } else { "" }
-    Write-UiLog (Decode-U "[+] $presetTitle uygulandi (+$added eklendi, -$removed cikarildi$keptNote).")
-}
-
-$script:BtnPresetUmut.Add_Click({
-    Select-AppPreset @(
-        "TheBrowserCompany.Arc", "Brave.Brave", "Discord.Discord", "Valve.Steam",
-        "EpicGames.EpicGamesLauncher", "ElectronicArts.EADesktop", "SteelSeries.GG",
-        "PrismLauncher.PrismLauncher", "VideoLAN.VLC", "OBSProject.OBSStudio",
-        "Spotify.Spotify", "Microsoft.VisualStudioCode", "Git.Git", "7zip.7zip",
-        "RARLab.WinRAR", "voidtools.Everything", "Microsoft.PowerToys",
-        "Google.Drive", "AnyDeskSoftwareGmbH.AnyDesk", "TechPowerUp.NVCleanstall",
-        "WinsiderSS.SystemInformer", "AntibodySoftware.WizTree"
-    ) (Decode-U "Umut Ozel Paketi")
-})
-
-$script:BtnPresetGamer.Add_Click({
-    Select-AppPreset @(
-        "TheBrowserCompany.Arc", "Brave.Brave", "Discord.Discord", "Valve.Steam",
-        "EpicGames.EpicGamesLauncher", "ElectronicArts.EADesktop", "GOG.Galaxy",
-        "Ubisoft.Connect", "Blizzard.BattleNet", "SteelSeries.GG", "Logitech.GHUB",
-        "Guru3D.Afterburner", "Guru3D.RTSS", "Playnite.Playnite", "PrismLauncher.PrismLauncher",
-        "Modrinth.ModrinthApp", "VideoLAN.VLC", "OBSProject.OBSStudio", "7zip.7zip",
-        "Spotify.Spotify", "TechPowerUp.NVCleanstall", "BitSum.ProcessLasso"
-    ) "Oyuncu Paketi"
-})
-
-$script:BtnPresetDev.Add_Click({
-    Select-AppPreset @(
-        "TheBrowserCompany.Arc", "Microsoft.VisualStudioCode", "Anysphere.Cursor",
-        "Git.Git", "GitHub.GitHubDesktop", "GitHub.cli", "OpenJS.NodeJS.LTS",
-        "Python.Python.3.12", "Microsoft.WindowsTerminal", "Microsoft.PowerShell",
-        "Docker.DockerDesktop", "Postman.Postman", "Bruno.Bruno", "Notepad++.Notepad++",
-        "JetBrains.Toolbox", "7zip.7zip", "Microsoft.PowerToys", "WinSCP.WinSCP", "PuTTY.PuTTY"
-    ) (Decode-U "Gelistirici Paketi")
-})
-
-$script:BtnPresetStandard.Add_Click({
-    Select-AppPreset @(
-        "Google.Chrome", "Brave.Brave", "7zip.7zip", "RARLab.WinRAR", "VideoLAN.VLC",
-        "Spotify.Spotify", "Discord.Discord", "voidtools.Everything", "Skillbrains.Lightshot",
-        "ShareX.ShareX", "Adobe.Acrobat.Reader.64-bit", "SumatraPDF.SumatraPDF",
-        "TheDocumentFoundation.LibreOffice", "Microsoft.VCRedist.2015+.x64", "Microsoft.VCRedist.2015+.x86"
-    ) "Standart Kurulum Paketi"
-})
-
 $script:BtnClearSelection.Add_Click({
     $script:SuppressManualTracking = $true
     try {
@@ -789,9 +732,7 @@ $script:BtnClearSelection.Add_Click({
     } finally {
         $script:SuppressManualTracking = $false
     }
-    $script:ManualAppSelections.Clear()
     $script:ManualTweakSelections.Clear()
-    $script:ActiveAppPresetIds = @()
     Update-AllSelectionCounts
     Write-UiLog (Decode-U "[i] Tum menulerdeki secimler temizlendi.")
 })

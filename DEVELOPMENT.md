@@ -65,5 +65,6 @@ Derlemeden sonra Windows PowerShell ve Node.js 22.12+ ile çalıştırın. Testl
 
 ```powershell
 powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\tests\Test-Petra.ps1
+powershell.exe -NoProfile -STA -ExecutionPolicy Bypass -File .\tests\Test-Home.ps1
 node tests/worker.mjs
 ```

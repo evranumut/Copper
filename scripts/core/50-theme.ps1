@@ -151,6 +151,10 @@ function Set-ThemeRef($element, $property, [string]$key) {
 function Set-PetraThemeResources {
     if (-not $script:window -or -not $script:Theme) { return }
     foreach ($prop in $script:Theme.PSObject.Properties) {
+        if ($prop.Name -eq 'AccentColor' -and $script:AccentOverride) {
+            $script:window.Resources['AccentColor'] = Get-Brush $script:AccentOverride
+            continue
+        }
         if ($prop.Name -eq "Name") { continue }
         try { $script:window.Resources[$prop.Name] = Get-Brush ([string]$prop.Value) } catch {}
     }
@@ -169,6 +173,14 @@ function Update-ThemeButtonVisual {
 
 function Find-PanelScrollViewer($panel) {
     if (-not $panel) { return $null }
+    if ($panel -is [Windows.Controls.ListBox]) {
+        $panel.ApplyTemplate() | Out-Null
+        $child = $panel
+        while ([Windows.Media.VisualTreeHelper]::GetChildrenCount($child)) {
+            $child = [Windows.Media.VisualTreeHelper]::GetChild($child,0)
+            if ($child -is [Windows.Controls.ScrollViewer]) { return $child }
+        }
+    }
     $node = $panel
     while ($node) {
         if ($node -is [System.Windows.Controls.ScrollViewer]) { return $node }

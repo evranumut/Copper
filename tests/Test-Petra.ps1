@@ -44,4 +44,33 @@ foreach ($verb in 'Disable','Enable') {
     if ($verb -eq 'Disable' -and ($calls -join ',') -ne 'Main,Fail') { throw 'Unexpected disable targets' }
     if ($log[-1] -notmatch '1 basarili, 1 basarisiz') { throw "$verb summary: $($log[-1])" }
 }
-Write-Host '[OK] PETRA release, title and feature tests'
+& {
+    . "$root/scripts/core/00-preamble.ps1"
+    . "$root/scripts/core/30-winget-map.ps1"
+    $catalog = (Get-Content "$root/config/apps.json" -Raw -Encoding UTF8 | ConvertFrom-Json).Apps
+    function winget {
+        $script:installed += $args[2]
+        $script:LASTEXITCODE = 0
+    }
+    foreach ($alias in 'standart','standard','oyuncu','gamer','dev','gelistirici','umut','device') {
+        $script:installed = @()
+        . "$root/scripts/core/40-cli-preset.ps1" $alias *> $null
+        if ($alias -in 'umut','device') {
+            if ($script:installed.Count) { throw "Unexpected install for $alias" }
+            continue
+        }
+        $key = Resolve-AppPreset $alias
+        $ids = $script:AppPresets[$key]
+        if (!$ids.Count -or ($ids -join ',') -ne ($script:installed -join ',')) { throw "CLI mismatch: $alias" }
+        if (@($ids | Sort-Object -Unique).Count -ne $ids.Count) { throw "Duplicate: $alias" }
+        foreach ($id in $ids) {
+            if ($id -cnotin $catalog.Id) { throw "Missing app: $id" }
+        }
+    }
+    $buttons = $xml.SelectNodes("//*[starts-with(@*[local-name()='Name'],'BtnPreset')]")
+    if ($buttons.Count -or $xml.OuterXml.Contains('NavGroupPresets')) { throw 'Preset UI restored' }
+    foreach ($required in 'BtnClearSelection','BtnTweakPresetStandard','BtnNavGroupModules') {
+        if (!$xml.SelectSingleNode("//*[@*[local-name()='Name']='$required']")) { throw "Missing $required" }
+    }
+}
+Write-Host '[OK] PETRA release, title, features and presets'

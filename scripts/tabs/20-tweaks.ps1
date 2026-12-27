@@ -107,6 +107,7 @@ $script:BtnSelectRecTweaks.Add_Click({
     $script:SuppressManualTracking = $true
     try {
         foreach ($cb in $script:TweakCheckboxes.Values) {
+            if (!$cb.IsEnabled) { continue }
             if ($cb.Tag.Recommended -eq $true -and $cb.IsChecked -ne $true) {
                 $cb.IsChecked = $true
                 $script:ManualTweakSelections[[string]$cb.Tag.Id] = $true
@@ -131,6 +132,7 @@ function Select-TweakPreset([string]$presetName) {
     $script:SuppressManualTracking = $true
     try {
         foreach ($cb in $script:TweakCheckboxes.Values) {
+            if (!$cb.IsEnabled) { continue }
             $tweakId = [string]$cb.Tag.Id
             $presets = @($cb.Tag.Preset | Where-Object { -not [string]::IsNullOrWhiteSpace([string]$_) })
             if ($presets.Count -eq 0) { continue }   # Profil disi (manuel) tweak korunur
@@ -184,7 +186,7 @@ function Confirm-Action([string]$message) {
 function Invoke-SelectedTweaks([bool]$UndoMode) {
     $selectedIds = @()
     foreach ($id in $script:TweakCheckboxes.Keys) {
-        if ($script:TweakCheckboxes[$id].IsChecked -eq $true) {
+        if ($script:TweakCheckboxes[$id].IsEnabled -and $script:TweakCheckboxes[$id].IsChecked -eq $true) {
             $selectedIds += $id
         }
     }
@@ -200,7 +202,8 @@ function Invoke-SelectedTweaks([bool]$UndoMode) {
         $selectedIds = @($restoreIds + $otherIds)
     }
     $taskTitle = if ($UndoMode) { "Secili Tweaks geri aliniyor..." } else { "Secili Tweaks uygulaniyor..." }
-    Start-BackgroundTask $taskTitle @{ Ids = $selectedIds; Undo = $UndoMode } {
+    $backup = Join-Path (Get-PetraSettingsDir) 'backups'
+    Start-BackgroundTask $taskTitle @{ Ids = $selectedIds; Undo = $UndoMode; Backup=$backup; Tracked=$script:TrackedTweaks } {
         param($p)
         $undo = $p.Undo
         $ids = @($p.Ids)
@@ -214,6 +217,44 @@ function Invoke-SelectedTweaks([bool]$UndoMode) {
             Status-Bg ("Islem ($idx/$total): $id") $pct
             Log-Bg ($(if ($undo) { "[UNDO] " } else { "[APPLY] " }) + $id)
 
+            $spec = $p.Tracked[$id]
+            if ($spec) {
+                try {
+                    $path = Join-Path $p.Backup "$id.json"
+                    $key = $spec[0]
+                    $name = $spec[1]
+                    if ($undo) {
+                        $saved = [IO.File]::ReadAllText($path) | ConvertFrom-Json -ErrorAction Stop
+                        if ($saved.Id -ne $id -or $saved.Exists -isnot [bool]) { throw 'Gecersiz yedek.' }
+                        if ($saved.Exists) {
+                            New-ItemProperty -LiteralPath $key -Name $name -PropertyType DWord -Value ([int]$saved.Value) -Force -ErrorAction Stop | Out-Null
+                        } elseif ($null -ne (Get-ItemPropertyValue -LiteralPath $key -Name $name -ErrorAction SilentlyContinue)) {
+                            Remove-ItemProperty -LiteralPath $key -Name $name -ErrorAction Stop
+                        }
+                        Remove-Item -LiteralPath $path -ErrorAction Stop
+                        Log-Bg "[OK] $id / Yedekten geri alindi."
+                        continue
+                    }
+                    if (![IO.File]::Exists($path)) {
+                        $reg = $null
+                        if (Test-Path -LiteralPath $key -ErrorAction Stop) { $reg = Get-Item -LiteralPath $key -ErrorAction Stop }
+                        $exists = $null -ne $reg -and $reg.GetValueNames() -contains $name
+                        $value = $null
+                        if ($exists) {
+                            if ($reg.GetValueKind($name) -ne 'DWord') { throw 'Beklenmeyen kayit turu.' }
+                            $value = $reg.GetValue($name)
+                        }
+                        [void][IO.Directory]::CreateDirectory($p.Backup)
+                        [IO.File]::WriteAllText($path,(@{Id=$id;Exists=$exists;Value=$value} | ConvertTo-Json))
+                    }
+                    $saved = [IO.File]::ReadAllText($path) | ConvertFrom-Json -ErrorAction Stop
+                    if ($saved.Id -ne $id -or $saved.Exists -isnot [bool]) { throw 'Gecersiz yedek.' }
+                    Log-Bg "[OK] $id / Onceki deger yedeklendi."
+                } catch {
+                    Log-Bg "[!] $id atlandi / Yedekleme veya geri alma: $($_.Exception.Message)"
+                    continue
+                }
+            }
             switch ($id) {
                 "Tweak_RestorePoint" {
                     if (-not $undo) {
@@ -690,7 +731,8 @@ function Invoke-SelectedTweaks([bool]$UndoMode) {
 $script:BtnApplyTweaks.Add_Click({
     $count = @($script:TweakCheckboxes.Values | Where-Object { $_.IsChecked -eq $true }).Count
     if ($count -eq 0) { Invoke-SelectedTweaks $false; return }
-    $msg = "Secili $count ayar uygulanacak.`n`nBazi ayarlar geri alinamaz veya sistem davranisini kalici olarak degistirebilir. Once 'Sistem Geri Yukleme Noktasi' olusturmaniz onerilir."
+    $trackedCount = @($script:TweakCheckboxes.Values | Where-Object { $_.IsChecked -and $script:TrackedTweaks.ContainsKey($_.Tag.Id) }).Count
+    $msg = "Secili $count ayar uygulanacak. Otomatik kayit defteri yedegi: $trackedCount/$count.`n`nBazi ayarlar geri alinamaz veya sistem davranisini kalici olarak degistirebilir. Once 'Sistem Geri Yukleme Noktasi' olusturmaniz onerilir."
     $risky = @()
     foreach ($rid in @("Tweak_BitLocker", "Tweak_RemoveEdge", "Tweak_DeepOneDrive", "Tweak_RemoveHomeGallery")) {
         $rcb = $script:TweakCheckboxes[$rid]

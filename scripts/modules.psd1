@@ -18,6 +18,8 @@
         'tabs/40-bloatware.ps1'
         'tabs/50-tools.ps1'
         'tabs/60-config.ps1'
+        'tabs/70-home.ps1'
+        'tabs/75-license.ps1'
         'core/95-startup.ps1'
     )
 }

@@ -13,7 +13,8 @@ try {
 # kaynaklara baglar, boylece tema degisiminde yeniden cizim gerekmez.
 Set-PetraThemeResources
 Initialize-CategoryPills
-Render-Apps
+Initialize-PetraHome
+Switch-Tab "Home"
 try { Start-IconPreloader } catch { $sync.IconDownloadsReady = $true }
 Render-Tweaks
 Render-Features

@@ -18,136 +18,75 @@ function Get-SelectedAppList {
     return $list
 }
 
-$script:BtnInstall.Add_Click({
-    if (-not (Test-WingetAvailable)) { Write-UiLog $script:WingetMissingMessage; return }
-    $targets = @(Get-SelectedAppList)
-    if ($targets.Count -eq 0) {
-        Write-UiLog (Decode-U "[!] Lutfen kurulacak en az 1 uygulama secin.")
-        return
-    }
-    Start-BackgroundTask (Decode-U "Secilen uygulamalar kuruluyor...") @{ Apps = $targets } {
+function Start-PackageQueue([string]$mode, [array]$targets) {
+    if ($sync.IsBusy) { Write-UiLog '[!] Devam eden islemi bekleyin.'; return }
+    if (!$targets.Count) { Write-UiLog '[!] Uygulama secin.'; return }
+    if (!(Test-WingetAvailable)) { Write-UiLog $script:WingetMissingMessage; return }
+    $labels = @{install='Kurulum'; uninstall='Kaldirma'; upgrade='Guncelleme'}
+    $title = $labels[$mode]
+    $items = @($targets | Sort-Object Id -Unique)
+    if (!(Confirm-PetraPlan "$title ($($items.Count))" $items.Name)) { return }
+    $script:QueueMode = $mode
+    $script:QueueItems = $items
+    $script:QueueFailed = @{}
+    $sync.CancelQueue = $false
+    $script:QueueRows.Items.Clear()
+    foreach ($item in $items) { [void]$script:QueueRows.Items.Add("Bekliyor   $($item.Name)") }
+    Switch-Tab Home
+    $script:StopQueue.IsEnabled = $true
+    $script:RetryQueue.IsEnabled = $false
+    Start-BackgroundTask $title @{Mode=$mode; Apps=$items} {
         param($p)
-        $apps = @($p.Apps)
-        $total = $apps.Count
-        if ($total -eq 0) { Log-Bg "[!] Kurulacak uygulama bulunamadi."; return }
-        $idx = 0
-        $failCount = 0
-        foreach ($item in $apps) {
-            $idx++; $pct = [math]::Round(($idx / $total) * 90)
-            Status-Bg ("Kuruluyor ($idx/$total): " + $item.Name) $pct
-            Log-Bg ("[+] Kuruluyor ($idx/$total): " + $item.Name + " [" + $item.Id + "]")
-            if (Test-StoreProductId $item.Id) {
-                winget install --id $item.Id --source msstore --silent --accept-package-agreements --accept-source-agreements
-            } else {
-                winget install --id $item.Id -e --silent --accept-package-agreements --accept-source-agreements
-            }
-            $code = $LASTEXITCODE
-            if ($code -eq 0) {
-                $sync.InstalledApps[$item.Id] = $true
-                Log-Bg ("[OK] Kuruldu: " + $item.Name)
-            } else {
-                $failCount++
-                Log-Bg ("[!] Uyari/Cikis Kodu ($code): " + $item.Name)
+        $total = $p.Apps.Count
+        $failed = 0
+        $skips = 0
+        $done = 0
+        function Row($state) {
+            $sync.UiQueue.Enqueue(@{Kind='row'; Index=$i; Text=$state; Failed=($state -like 'Hata*')})
+        }
+        if ($p.Mode -eq 'install') {
+            try { Refresh-InstalledAppsBg } catch {
+                for ($i=0; $i -lt $total; $i++) { Row 'Hata / tarama' }
+                throw
             }
         }
-        if ($failCount -eq 0) {
-            Log-Bg "[OK] Secilen tum uygulamalar kuruldu."
-        } else {
-            Log-Bg ("[!] Kurulum tamamlandi: $($total - $failCount) basarili, $failCount basarisiz.")
+        for ($i=0; $i -lt $total; $i++) {
+            $item = $p.Apps[$i]
+            if ($sync.CancelQueue) { Row 'Iptal'; continue }
+            if ($p.Mode -eq 'install' -and $sync.InstalledApps[$item.Id]) {
+                Row 'Zaten kurulu'
+                $skips++
+                continue
+            }
+            Row 'Isleniyor'
+            Status-Bg "$TaskName ($($i+1)/$total) $($item.Name)" (5+85*$i/$total)
+            $options = @($p.Mode,'--id',$item.Id,'--exact','--silent','--accept-source-agreements','--disable-interactivity')
+            if ($p.Mode -ne 'uninstall') { $options += '--accept-package-agreements' }
+            if (Test-StoreProductId $item.Id) { $options += @('--source','msstore') }
+            try {
+                $null = winget @options
+                $code = $LASTEXITCODE
+                if ($code -eq 0) { Row 'Tamam'; $done++; Log-Bg "[OK] $TaskName / $($item.Name)" }
+                elseif ($p.Mode -eq 'upgrade' -and $code -eq -1978335189) { Row 'Guncel'; $skips++ }
+                else { throw "winget: $code" }
+            } catch {
+                Row "Hata / $($_.Exception.Message)"
+                $failed++
+                Log-Bg "[!] $($item.Name) / $($_.Exception.Message)"
+            }
         }
-        Refresh-InstalledAppsBg
+        $tag = if ($failed -or $sync.CancelQueue) { '[!]' } else { '[OK]' }
+        Log-Bg "$tag $TaskName / $done tamam, $skips atlandi, $failed hata, $($total-$done-$failed-$skips) iptal"
+        if ($done -or $failed) { Refresh-InstalledAppsBg }
     }
-})
-
-$script:BtnUninstall.Add_Click({
-    if (-not (Test-WingetAvailable)) { Write-UiLog $script:WingetMissingMessage; return }
-    $targets = @(Get-SelectedAppList)
-    if ($targets.Count -eq 0) {
-        Write-UiLog (Decode-U "[!] Lutfen kaldirilacak en az 1 uygulama secin.")
-        return
-    }
-    Start-BackgroundTask (Decode-U "Secilen uygulamalar kaldiriliyor...") @{ Apps = $targets } {
-        param($p)
-        $apps = @($p.Apps)
-        $total = $apps.Count
-        if ($total -eq 0) { Log-Bg "[!] Kaldirilacak uygulama bulunamadi."; return }
-        $idx = 0
-        $failCount = 0
-        foreach ($item in $apps) {
-            $idx++; $pct = [math]::Round(($idx / $total) * 90)
-            Status-Bg ("Kaldiriliyor ($idx/$total): " + $item.Name) $pct
-            Log-Bg ("[-] Kaldiriliyor ($idx/$total): " + $item.Name + " [" + $item.Id + "]")
-            if (Test-StoreProductId $item.Id) {
-                winget uninstall --id $item.Id --source msstore --silent --accept-source-agreements
-            } else {
-                winget uninstall --id $item.Id -e --silent --accept-source-agreements
-            }
-            if ($LASTEXITCODE -eq 0) {
-                $sync.InstalledApps.Remove($item.Id)
-                Log-Bg ("[OK] Kaldirildi: " + $item.Name)
-            } else {
-                $failCount++
-                Log-Bg ("[!] Kaldirilamadi (Cikis Kodu: $LASTEXITCODE): " + $item.Name)
-            }
-        }
-        if ($failCount -eq 0) {
-            Log-Bg "[OK] Secilen uygulamalar kaldirildi."
-        } else {
-            Log-Bg ("[!] Kaldirma tamamlandi: $($total - $failCount) basarili, $failCount basarisiz.")
-        }
-        Refresh-InstalledAppsBg
-    }
-})
-
-$script:BtnUpgradeSelected.Add_Click({
-    if (-not (Test-WingetAvailable)) { Write-UiLog $script:WingetMissingMessage; return }
-    $targets = @(Get-SelectedAppList)
-    if ($targets.Count -eq 0) {
-        Write-UiLog (Decode-U "[!] Lutfen guncellenecek en az 1 uygulama secin.")
-        return
-    }
-    Start-BackgroundTask (Decode-U "Secilen uygulamalar guncelleniyor...") @{ Apps = $targets } {
-        param($p)
-        $apps = @($p.Apps)
-        $total = $apps.Count
-        if ($total -eq 0) { Log-Bg "[!] Guncellenecek uygulama bulunamadi."; return }
-        $idx = 0
-        $okCount = 0
-        $uptodateCount = 0
-        $failCount = 0
-        foreach ($item in $apps) {
-            $idx++; $pct = [math]::Round(($idx / $total) * 90)
-            Status-Bg ("Guncelleniyor ($idx/$total): " + $item.Name) $pct
-            Log-Bg ("[^] Guncelleniyor: " + $item.Name)
-            if (Test-StoreProductId $item.Id) {
-                winget upgrade --id $item.Id --source msstore --silent --accept-package-agreements --accept-source-agreements
-            } else {
-                winget upgrade --id $item.Id -e --silent --accept-package-agreements --accept-source-agreements
-            }
-            $code = $LASTEXITCODE
-            if ($code -eq 0) {
-                $okCount++
-                Log-Bg ("[OK] Guncellendi: " + $item.Name)
-            } elseif ($code -eq -1978335189) {
-                # 0x8A15002B = APPINSTALLER_CLI_ERROR_UPDATE_NOT_APPLICABLE (zaten guncel)
-                $uptodateCount++
-                Log-Bg ("[i] Zaten guncel: " + $item.Name)
-            } else {
-                $failCount++
-                Log-Bg ("[!] Guncellenemedi (Cikis Kodu: $code): " + $item.Name)
-            }
-        }
-        if ($failCount -eq 0) {
-            Log-Bg ("[OK] Guncelleme tamamlandi: $okCount guncellendi, $uptodateCount zaten guncel.")
-        } else {
-            Log-Bg ("[!] Guncelleme tamamlandi: $okCount guncellendi, $uptodateCount zaten guncel, $failCount basarisiz.")
-        }
-        Refresh-InstalledAppsBg
-    }
-})
+}
+$script:BtnInstall.Add_Click({ Start-PackageQueue install @(Get-SelectedAppList) })
+$script:BtnUninstall.Add_Click({ Start-PackageQueue uninstall @(Get-SelectedAppList) })
+$script:BtnUpgradeSelected.Add_Click({ Start-PackageQueue upgrade @(Get-SelectedAppList) })
 
 $script:BtnUpgradeAll.Add_Click({
     if (-not (Test-WingetAvailable)) { Write-UiLog $script:WingetMissingMessage; return }
+    if (!(Confirm-Action 'Katalog disindakiler dahil tum winget guncellemeleri uygulanacak. Bu toplu islem tek tek durdurulamaz. Devam edilsin mi?')) { return }
     Start-BackgroundTask (Decode-U "Tum sistem uygulamalari guncelleniyor...") @{} {
         Log-Bg "[*] Winget Upgrade --all baslatildi..."
         winget upgrade --all --include-unknown --silent --accept-package-agreements --accept-source-agreements

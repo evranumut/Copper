@@ -15,12 +15,10 @@ $script:FeatureCards      = @{}
 $script:BloatCards        = @{}
 $script:CategoryButtons   = @{}
 $script:ActiveCategory    = "ALL"
-$script:ActiveTab         = "Apps"
-$script:ActiveAppPresetIds = @()
+$script:ActiveTab         = "Home"
 # Profil (preset) tarafindan secilenler ile kullanicinin elle sectigi ogeleri
 # ayirt eder. Profil degisiminde onceki profil secimleri kalkarken manuel
 # secimler korunur.
-$script:ManualAppSelections   = @{}
 $script:ManualTweakSelections = @{}
 $script:SuppressManualTracking = $false
 
@@ -124,6 +122,9 @@ function Update-AllSelectionCounts {
 # --- SEKME GECIS MOTORU ---
 function Switch-Tab([string]$tabName) {
     $script:ActiveTab = $tabName
+    $script:ViewLicense.Visibility = if ($tabName -eq 'License') { 'Visible' } else { 'Collapsed' }
+    $script:ViewHome.Visibility = if ($tabName -eq 'Home') { 'Visible' } else { 'Collapsed' }
+    if ($tabName -eq 'Apps' -and !$script:AppsBuilt) { Render-Apps }
     $script:ViewApps.Visibility      = if ($tabName -eq "Apps")      { "Visible" } else { "Collapsed" }
     $script:ViewTweaks.Visibility    = if ($tabName -eq "Tweaks")    { "Visible" } else { "Collapsed" }
     $script:ViewFeatures.Visibility  = if ($tabName -eq "Features")  { "Visible" } else { "Collapsed" }
@@ -132,6 +133,8 @@ function Switch-Tab([string]$tabName) {
     $script:ViewConfig.Visibility    = if ($tabName -eq "Config")    { "Visible" } else { "Collapsed" }
 
     $navMap = @{
+        "License"   = $script:BtnNavLicense
+        "Home"      = $script:BtnNavHome
         "Apps"      = $script:BtnNavApps
         "Tweaks"    = $script:BtnNavTweaks
         "Features"  = $script:BtnNavFeatures
@@ -154,25 +157,11 @@ function Switch-Tab([string]$tabName) {
 }
 
 # --- SOL MENU AKORDEON GRUPLARI ---
-function Set-NavGroupState([string]$group, [bool]$expanded) {
-    if ($group -eq "Modules") {
-        if ($script:NavGroupModules) { $script:NavGroupModules.Visibility = if ($expanded) { "Visible" } else { "Collapsed" } }
-        if ($script:BtnNavGroupModules) { $script:BtnNavGroupModules.Content = if ($expanded) { Decode-U "\u25BE MOD\u00DCLLER" } else { Decode-U "\u25B8 MOD\u00DCLLER" } }
-    } else {
-        if ($script:NavGroupPresets) { $script:NavGroupPresets.Visibility = if ($expanded) { "Visible" } else { "Collapsed" } }
-        if ($script:BtnNavGroupPresets) { $script:BtnNavGroupPresets.Content = if ($expanded) { Decode-U "\u25BE HAZIR PAKETLER" } else { Decode-U "\u25B8 HAZIR PAKETLER" } }
-    }
-}
 if ($script:BtnNavGroupModules) {
     $script:BtnNavGroupModules.Add_Click({
-        $isOpen = ($script:NavGroupModules.Visibility -eq "Visible")
-        Set-NavGroupState "Modules" (-not $isOpen)
-    })
-}
-if ($script:BtnNavGroupPresets) {
-    $script:BtnNavGroupPresets.Add_Click({
-        $isOpen = ($script:NavGroupPresets.Visibility -eq "Visible")
-        Set-NavGroupState "Presets" (-not $isOpen)
+        $expanded = $script:NavGroupModules.Visibility -ne "Visible"
+        $script:NavGroupModules.Visibility = if ($expanded) { "Visible" } else { "Collapsed" }
+        $script:BtnNavGroupModules.Content = if ($expanded) { Decode-U "\u25BE MOD\u00DCLLER" } else { Decode-U "\u25B8 MOD\u00DCLLER" }
     })
 }
 
