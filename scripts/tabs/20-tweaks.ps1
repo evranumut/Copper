@@ -176,7 +176,7 @@ function Confirm-Action([string]$message) {
     $result = [System.Windows.MessageBox]::Show(
         $script:window,
         $message,
-        "PETRA - Onay",
+        "Copper - Onay",
         [System.Windows.MessageBoxButton]::YesNo,
         [System.Windows.MessageBoxImage]::Warning
     )
@@ -202,7 +202,7 @@ function Invoke-SelectedTweaks([bool]$UndoMode) {
         $selectedIds = @($restoreIds + $otherIds)
     }
     $taskTitle = if ($UndoMode) { "Secili Tweaks geri aliniyor..." } else { "Secili Tweaks uygulaniyor..." }
-    $backup = Join-Path (Get-PetraSettingsDir) 'backups'
+    $backup = Join-Path (Get-CopperSettingsDir) 'backups'
     Start-BackgroundTask $taskTitle @{ Ids = $selectedIds; Undo = $UndoMode; Backup=$backup; Tracked=$script:TrackedTweaks } {
         param($p)
         $undo = $p.Undo
@@ -261,7 +261,7 @@ function Invoke-SelectedTweaks([bool]$UndoMode) {
                         Enable-ComputerRestore -Drive "$env:SystemDrive\" -ErrorAction SilentlyContinue
                         Set-RegSafe "HKLM:\SOFTWARE\Microsoft\Windows NT\CurrentVersion\SystemRestore" "SystemRestorePointCreationFrequency" "DWord" 0
                         try {
-                            Checkpoint-Computer -Description "PETRA_RestorePoint" -RestorePointType "MODIFY_SETTINGS" -ErrorAction Stop
+                            Checkpoint-Computer -Description "Copper_RestorePoint" -RestorePointType "MODIFY_SETTINGS" -ErrorAction Stop
                             Log-Bg "[OK] Geri yukleme noktasi olusturuldu."
                         } catch {
                             Log-Bg ("[!] Geri yukleme noktasi olusturulamadi: " + $_.Exception.Message)
@@ -754,12 +754,12 @@ $script:BtnUndoTweaks.Add_Click({
     if (Confirm-Action $msg) { Invoke-SelectedTweaks $true }
 })
 
-if (-not ("PetraRegInfo" -as [type])) {
+if (-not ("CopperRegInfo" -as [type])) {
     Add-Type @"
 using System;
 using System.Text;
 using System.Runtime.InteropServices;
-public static class PetraRegInfo {
+public static class CopperRegInfo {
     [DllImport("advapi32.dll")]
     public static extern int RegQueryInfoKey(IntPtr hKey, StringBuilder lpClass, ref uint lpcchClass, IntPtr lpReserved,
         out uint lpcSubKeys, out uint lpcbMaxSubKeyLen, out uint lpcbMaxClassLen, out uint lpcValues,
@@ -768,7 +768,7 @@ public static class PetraRegInfo {
 "@
 }
 
-function Get-PetraRegLastWrite([string]$subKey) {
+function Get-CopperRegLastWrite([string]$subKey) {
     $key = $null
     try {
         $key = [Microsoft.Win32.Registry]::CurrentUser.OpenSubKey($subKey)
@@ -778,7 +778,7 @@ function Get-PetraRegLastWrite([string]$subKey) {
         [uint32]$subKeys = 0; [uint32]$maxSub = 0; [uint32]$maxClass = 0; [uint32]$values = 0
         [uint32]$maxName = 0; [uint32]$maxVal = 0; [uint32]$sd = 0
         [long]$ft = 0
-        $rc = [PetraRegInfo]::RegQueryInfoKey($key.Handle.DangerousGetHandle(), $class, [ref]$classLen, [IntPtr]::Zero,
+        $rc = [CopperRegInfo]::RegQueryInfoKey($key.Handle.DangerousGetHandle(), $class, [ref]$classLen, [IntPtr]::Zero,
             [ref]$subKeys, [ref]$maxSub, [ref]$maxClass, [ref]$values, [ref]$maxName, [ref]$maxVal, [ref]$sd, [ref]$ft)
         if ($rc -ne 0 -or $ft -le 0) { return $null }
         return [DateTime]::FromFileTime($ft)
@@ -792,7 +792,7 @@ function Get-PetraRegLastWrite([string]$subKey) {
 function Test-ClassicContextEffective {
     $sub = "Software\Classes\CLSID\{86ca1aa0-34aa-4e8b-a509-50c905bae2a2}\InprocServer32"
     if (-not (Test-Path "HKCU:\$sub")) { return $false }
-    $keyTime = Get-PetraRegLastWrite $sub
+    $keyTime = Get-CopperRegLastWrite $sub
     $exp = @(Get-Process explorer -ErrorAction SilentlyContinue) | Select-Object -First 1
     if ($keyTime -and $exp) {
         return ($exp.StartTime -gt $keyTime)

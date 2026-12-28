@@ -1,5 +1,5 @@
 # --- YEREL IKON ONBELLEK MOTORU (JPEG 0xFF 0xD9 HATASINI ENGELLEYEN SISTEM) ---
-$script:IconCacheDir = Join-Path $env:TEMP "UET_IconCache"
+$script:IconCacheDir = Join-Path $env:TEMP "Copper_IconCache"
 if (!(Test-Path $script:IconCacheDir)) {
     New-Item -Path $script:IconCacheDir -ItemType Directory -Force | Out-Null
 }

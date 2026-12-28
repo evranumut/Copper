@@ -1,4 +1,4 @@
-# --- TEMA KATALOGU (Solar Eclipse varsayilan / Deep Ocean alternatif) ---
+# --- TEMA KATALOGU (Copper Slate varsayilan) ---
 $script:Themes = @{}
 
 $script:Themes["SolarEclipse"] = @'
@@ -57,23 +57,51 @@ $script:Themes["DeepOcean"] = @'
 }
 '@ | ConvertFrom-Json
 
-# --- TEMA TERCIHI KALICILIGI (%LOCALAPPDATA%\PETRA\settings.json) ---
-function Get-PetraSettingsDir {
+$script:Themes["CopperSlate"] = @'
+{
+    "Name": "Copper Slate",
+    "WindowBg": "#425866",
+    "PanelBg": "#354955",
+    "CardBg": "#2D404C",
+    "HeaderBg": "#B8896F",
+    "HeaderTitleFg": "#201612",
+    "HeaderDetailFg": "#32221B",
+    "BorderBrushColor": "#657E8C",
+    "HoverBg": "#4C6573",
+    "AccentColor": "#F2C6B9",
+    "ActiveBtnColor": "#853938",
+    "PrimaryHover": "#6E2D2C",
+    "TextMuted": "#D6E1E7",
+    "TextDim": "#B8CBD5",
+    "LogBg": "#273842",
+    "LogFg": "#F2F5F7",
+    "BtnInstallBg": "#853938",
+    "BtnUninstallBg": "#4A1F2E",
+    "BtnUpgradeBg": "#314653",
+    "SuccessFg": "#86EFAC",
+    "SuccessBg": "#233E37",
+    "SuccessBorder": "#527A6D",
+    "WarnFg": "#FCD34D",
+    "ErrorFg": "#FCA5A5",
+    "SelectedBg": "#523638",
+    "SelectedBorder": "#853938"
+}
+'@ | ConvertFrom-Json
+
+# --- TEMA TERCIHI KALICILIGI (%LOCALAPPDATA%\Copper\settings.json) ---
+function Get-CopperSettingsDir {
     $base = $env:LOCALAPPDATA
     if ([string]::IsNullOrWhiteSpace($base)) { $base = $env:TEMP }
-    return (Join-Path $base "PETRA")
+    return (Join-Path $base "Copper")
 }
 
-function Get-PetraSettingsPath {
-    return (Join-Path (Get-PetraSettingsDir) "settings.json")
+function Get-CopperSettingsPath {
+    return (Join-Path (Get-CopperSettingsDir) "settings.json")
 }
 
-function Read-PetraSettings {
+function Read-CopperSettings {
     try {
-        $path = Get-PetraSettingsPath
-        if (-not (Test-Path -LiteralPath $path)) {
-            $path = Join-Path (Split-Path (Get-PetraSettingsDir) -Parent) "PetraOmniTool\settings.json"
-        }
+        $path = Get-CopperSettingsPath
         if (Test-Path -LiteralPath $path) {
             $raw = [System.IO.File]::ReadAllText($path, [System.Text.Encoding]::UTF8)
             if (-not [string]::IsNullOrWhiteSpace($raw)) { return ($raw | ConvertFrom-Json) }
@@ -82,11 +110,11 @@ function Read-PetraSettings {
     return $null
 }
 
-function Save-PetraSettings($settings) {
+function Save-CopperSettings($settings) {
     try {
-        $dir = Get-PetraSettingsDir
+        $dir = Get-CopperSettingsDir
         if (-not (Test-Path -LiteralPath $dir)) { New-Item -ItemType Directory -Path $dir -Force | Out-Null }
-        $path = Get-PetraSettingsPath
+        $path = Get-CopperSettingsPath
         $tmp = "$path.tmp"
         $json = $settings | ConvertTo-Json -Depth 5
         [System.IO.File]::WriteAllText($tmp, $json, (New-Object System.Text.UTF8Encoding($false)))
@@ -97,20 +125,20 @@ function Save-PetraSettings($settings) {
     }
 }
 
-function Save-PetraThemePreference([string]$name) {
+function Save-CopperThemePreference([string]$name) {
     if ([string]::IsNullOrWhiteSpace($name)) { return }
-    $settings = Read-PetraSettings
+    $settings = Read-CopperSettings
     if ($null -eq $settings) { $settings = [pscustomobject]@{} }
     try {
         $settings | Add-Member -NotePropertyName "Theme" -NotePropertyValue $name -Force
-        [void](Save-PetraSettings $settings)
+        [void](Save-CopperSettings $settings)
     } catch {}
 }
 
-$script:ThemeName = "SolarEclipse"
+$script:ThemeName = "CopperSlate"
 $script:ThemeLoadedFromSettings = $false
 try {
-    $savedSettings = Read-PetraSettings
+    $savedSettings = Read-CopperSettings
     if ($savedSettings -and $savedSettings.PSObject.Properties["Theme"]) {
         $savedTheme = [string]$savedSettings.Theme
         $savedThemeKey = Get-OrdinalIgnoreCaseKey $script:Themes $savedTheme
@@ -148,7 +176,7 @@ function Set-ThemeRef($element, $property, [string]$key) {
     } catch { }
 }
 
-function Set-PetraThemeResources {
+function Set-CopperThemeResources {
     if (-not $script:window -or -not $script:Theme) { return }
     foreach ($prop in $script:Theme.PSObject.Properties) {
         if ($prop.Name -eq 'AccentColor' -and $script:AccentOverride) {
@@ -158,10 +186,22 @@ function Set-PetraThemeResources {
         if ($prop.Name -eq "Name") { continue }
         try { $script:window.Resources[$prop.Name] = Get-Brush ([string]$prop.Value) } catch {}
     }
+
+    # Eski temalarda baslik kartlari mevcut kart ve metin renklerini kullanir.
+    $resources = $script:window.Resources
+    if (-not $script:Theme.HeaderBg) {
+        $resources['HeaderBg'] = $resources['CardBg']
+        $resources['HeaderTitleFg'] = $resources['AccentColor']
+        $resources['HeaderDetailFg'] = $resources['TextMuted']
+    }
 }
 
 function Update-ThemeButtonVisual {
-    $icon = if ($script:ThemeName -eq "DeepOcean") { Decode-U "\uD83C\uDF0A" } else { Decode-U "\uD83C\uDF11" }
+    $icon = switch ($script:ThemeName) {
+        "DeepOcean" { Decode-U "\uD83C\uDF0A" }
+        "CopperSlate" { Decode-U "\uD83D\uDFEB" }
+        default { Decode-U "\uD83C\uDF11" }
+    }
     $tip  = "Tema: " + $script:Theme.Name + " - degistirmek icin tikla"
     foreach ($b in @($script:BtnTheme, $script:BtnThemeCollapsed)) {
         if ($b) {
@@ -217,16 +257,20 @@ function Update-LogColors {
     }
 }
 
-function Apply-PetraTheme([string]$name) {
+function Apply-CopperTheme([string]$name) {
     $themeKey = Get-OrdinalIgnoreCaseKey $script:Themes $name
     if (-not $themeKey) { return }
     $name = $themeKey
+    $wasCopperSlate = $script:ThemeName -eq "CopperSlate"
 
     $script:ThemeName = $name
     $script:Theme = $script:Themes[$name]
+    if ($wasCopperSlate -ne ($name -eq "CopperSlate")) {
+        Show-ModernHeader -Refresh
+    }
     # Pencere kaynaklarini guncelle: listelerdeki elemanlar bu kaynaklara
     # bagli oldugu icin yeniden olusturmaya (ve donmaya) gerek kalmaz.
-    Set-PetraThemeResources
+    Set-CopperThemeResources
 
     try { Update-CategoryPillStyles } catch {}
     try { Switch-Tab $script:ActiveTab } catch {}
@@ -240,7 +284,7 @@ function Apply-PetraTheme([string]$name) {
         try { $script:TxtStatus.Foreground = Get-Brush $statusColor } catch {}
     }
 
-    Save-PetraThemePreference $name
+    Save-CopperThemePreference $name
     Write-UiLog ("[i] Tema degistirildi: " + $script:Theme.Name)
 }
 
@@ -301,14 +345,14 @@ function New-ThemeMenuRow([string]$key) {
     $row.Add_MouseLeftButtonUp({
         param($s, $e)
         $script:ThemePopup.IsOpen = $false
-        Apply-PetraTheme ([string]$s.Tag)
+        Apply-CopperTheme ([string]$s.Tag)
     })
     return $row
 }
 
 function Show-ThemePopup {
     $panel = New-Object System.Windows.Controls.StackPanel
-    foreach ($key in @("SolarEclipse", "DeepOcean")) {
+    foreach ($key in @("SolarEclipse", "DeepOcean", "CopperSlate")) {
         [void]$panel.Children.Add((New-ThemeMenuRow $key))
     }
 

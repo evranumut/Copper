@@ -25,7 +25,7 @@ function Start-PackageQueue([string]$mode, [array]$targets) {
     $labels = @{install='Kurulum'; uninstall='Kaldirma'; upgrade='Guncelleme'}
     $title = $labels[$mode]
     $items = @($targets | Sort-Object Id -Unique)
-    if (!(Confirm-PetraPlan "$title ($($items.Count))" $items.Name)) { return }
+    if (!(Confirm-CopperPlan "$title ($($items.Count))" $items.Name)) { return }
     $script:QueueMode = $mode
     $script:QueueItems = $items
     $script:QueueFailed = @{}

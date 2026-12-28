@@ -26,9 +26,9 @@ function Resolve-AppPreset([string]$name) {
 }
 
 $cliArgs = @($args)
-if ($cliArgs.Count -eq 0 -and $script:PetraArgs) { $cliArgs = @($script:PetraArgs) }
+if ($cliArgs.Count -eq 0 -and $script:CopperArgs) { $cliArgs = @($script:CopperArgs) }
 if ($cliArgs.Count -gt 0) {
-    $script:PetraCliOnly = $true
+    $script:CopperCliOnly = $true
     $presetArg = Resolve-AppPreset $cliArgs[0]
     if (-not $presetArg -or $cliArgs.Count -ne 1) {
         Write-Warning 'Gecersiz paket. Kullanilabilir paketler: standart, oyuncu, gelistirici.'

@@ -12,7 +12,7 @@ if (-not (Get-Command git -ErrorAction SilentlyContinue)) {
 }
 
 Write-Host "=========================================" -ForegroundColor Cyan
-Write-Host " 1. UmutEvranTools.ps1 Derleniyor...     " -ForegroundColor Cyan
+Write-Host " 1. Copper.ps1 Derleniyor...             " -ForegroundColor Cyan
 Write-Host "=========================================" -ForegroundColor Cyan
 
 powershell.exe -NoProfile -STA -ExecutionPolicy Bypass -File "$PSScriptRoot\compile.ps1"
@@ -20,12 +20,12 @@ if ($LASTEXITCODE -ne 0) {
     Fail "Derleme basarisiz oldu (exit code: $LASTEXITCODE). Eski surum korunuyor, GitHub'a hicbir sey yuklenmedi."
 }
 
-$outputFile = Join-Path $PSScriptRoot "UmutEvranTools.ps1"
+$outputFile = Join-Path $PSScriptRoot "Copper.ps1"
 if (!(Test-Path $outputFile)) {
     Fail "Derleme ciktisi bulunamadi: $outputFile"
 }
 
-& "$PSScriptRoot\tests\Test-Petra.ps1"
+& "$PSScriptRoot\tests\Test-Copper.ps1"
 $outputSize = (Get-Item $outputFile).Length
 if ($outputSize -lt 100KB) {
     Fail "Derleme ciktisi beklenenden kucuk ($([math]::Round($outputSize / 1KB, 1)) KB). Yayin iptal edildi."
@@ -81,7 +81,7 @@ if ($LASTEXITCODE -ne 0) {
 if ([string]::IsNullOrWhiteSpace($pending)) {
     Write-Host "[i] Commit edilecek degisiklik yok; mevcut commit'ler gonderilecek." -ForegroundColor Yellow
 } else {
-    git commit -m "PETRA $(Get-Date -Format yyyy-MM-dd)"
+    git commit -m "Copper $(Get-Date -Format yyyy-MM-dd)"
     if ($LASTEXITCODE -ne 0) {
         Fail "git commit basarisiz oldu (exit code: $LASTEXITCODE)."
     }

@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import worker from '../worker.js';
 
-const file = readFileSync(new URL('../UmutEvranTools.ps1', import.meta.url));
+const file = readFileSync(new URL('../Copper.ps1', import.meta.url));
 globalThis.fetch = async () => new Response(file);
 const result = await worker.fetch();
 assert.equal(result.status, 200);

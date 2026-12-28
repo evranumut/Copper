@@ -1,6 +1,6 @@
 $ErrorActionPreference = 'Stop'
 $root = Split-Path $PSScriptRoot -Parent
-$output = Join-Path $root 'UmutEvranTools.ps1'
+$output = Join-Path $root 'Copper.ps1'
 $release = Get-Content "$root/release.json" -Raw | ConvertFrom-Json
 if ((Get-FileHash $output).Hash -ne $release.sha256) { throw 'Release hash mismatch' }
 
@@ -16,7 +16,7 @@ $probe = $text.Insert($boundary, 'return @($source, $args[0])' + "`r`n")
 $result = & ([scriptblock]::Create($probe)) dev
 if ($result[0] -cne $probe -or $result[1] -ne 'dev') { throw 'ScriptBlock startup mismatch' }
 $xml = [xml](Get-Content "$root/xaml/input.xaml" -Raw -Encoding UTF8)
-if ($xml.Window.Title -cne 'PETRA') { throw 'Window title mismatch' }
+if ($xml.Window.Title -cne 'Copper') { throw 'Window title mismatch' }
 
 # Execute only the background handlers with simulated Windows commands.
 $ast = [Management.Automation.Language.Parser]::ParseFile(
@@ -73,4 +73,4 @@ foreach ($verb in 'Disable','Enable') {
         if (!$xml.SelectSingleNode("//*[@*[local-name()='Name']='$required']")) { throw "Missing $required" }
     }
 }
-Write-Host '[OK] PETRA release, title, features and presets'
+Write-Host '[OK] Copper release, title, features and presets'

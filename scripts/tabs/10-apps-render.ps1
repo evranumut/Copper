@@ -52,7 +52,7 @@ function Initialize-CategoryPills {
         $btn.Style = $script:window.FindResource("CatPillStyle")
         $btn.Content = Decode-U (@{FAVORITES='\u2605 Favoriler'; SELECTED='Se\u00e7ili'; MISSING='Kurulu de\u011fil'; UPDATES='G\u00fcncellenebilir'}[$key])
         $btn.Tag = $key
-        $btn.Add_Click({ param($sender,$e) Open-PetraFilter $sender.Tag })
+        $btn.Add_Click({ param($sender,$e) Open-CopperFilter $sender.Tag })
         [void]$script:CategoryButtonPanel.Children.Add($btn)
         $script:CategoryButtons[$key] = $btn
     }
@@ -444,7 +444,7 @@ function Initialize-AppCard($slot) {
 
     $card.Child = $rowGrid
     $card.Tag = $cb
-    Add-PetraAppMenu $card $app $idBlock
+    Add-CopperAppMenu $card $app $idBlock
 
     $card.Add_MouseLeftButtonUp({
         param($sender, $e)
@@ -605,7 +605,7 @@ $script:IconRefreshTimer.Add_Tick({
         $msg = $sync.UiQueue.Dequeue()
         $drain++
         if ($null -eq $msg) { continue }
-        if ($msg.Kind -notin 'log','status') { Receive-PetraMessage $msg; continue }
+        if ($msg.Kind -notin 'log','status') { Receive-CopperMessage $msg; continue }
         if ($msg.Kind -eq "log") {
             Add-UiLogLine ([string]$msg.Text)
         } else {
@@ -619,10 +619,10 @@ $script:IconRefreshTimer.Add_Tick({
         }
     }
 
-    Complete-PetraJob
+    Complete-CopperJob
     if ($sync.RenderRequested) {
         $sync.RenderRequested = $false
-        Update-PetraStats
+        Update-CopperStats
         if (!$script:AppsBuilt) { return }
         # Arka plan taramasi listeyi yenilerken kullanicinin kaydirma konumunu koru.
         $refreshOffset = Get-PanelScrollOffset $script:MainStackPanel

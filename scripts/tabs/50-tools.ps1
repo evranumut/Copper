@@ -1,10 +1,10 @@
-# --- SEKME 5: SISTEM ARACLARI, ONARIM & PETRA LISANS ARACI ---
+# --- SEKME 5: SISTEM ARACLARI, ONARIM & Copper LISANS ARACI ---
 $script:BtnRestorePoint.Add_Click({
     Start-BackgroundTask "Sistem Geri Yukleme Noktasi olusturuluyor..." @{} {
         Enable-ComputerRestore -Drive "$env:SystemDrive\" -ErrorAction SilentlyContinue
         Set-RegSafe "HKLM:\SOFTWARE\Microsoft\Windows NT\CurrentVersion\SystemRestore" "SystemRestorePointCreationFrequency" "DWord" 0
         try {
-            Checkpoint-Computer -Description "PETRA_ManualRestore" -RestorePointType "MODIFY_SETTINGS" -ErrorAction Stop
+            Checkpoint-Computer -Description "Copper_ManualRestore" -RestorePointType "MODIFY_SETTINGS" -ErrorAction Stop
             Log-Bg "[OK] Sistem Geri Yukleme Noktasi olusturuldu."
         } catch {
             Log-Bg ("[!] Geri yukleme noktasi olusturulamadi: " + $_.Exception.Message)
@@ -14,9 +14,9 @@ $script:BtnRestorePoint.Add_Click({
 })
 
 $script:BtnRunMAS.Add_Click({
-    Write-UiLog (Decode-U "[*] PETRA Lisans ve Sistem Yonetim Araci baslatiliyor...")
+    Write-UiLog (Decode-U "[*] Copper Lisans ve Sistem Yonetim Araci baslatiliyor...")
     try {
-        $uetCmdPath = Join-Path $env:TEMP "UET_Tool.cmd"
+        $copperCmdPath = Join-Path $env:TEMP "Copper_Tool.cmd"
         $rawCmd = if ($sync.AioScript -and $sync.AioScript.Length -gt 100) {
             Decode-U $sync.AioScript
         } else {
@@ -26,12 +26,14 @@ $script:BtnRunMAS.Add_Click({
             Write-UiLog (Decode-U "[!] Gomulu lisans araci bulunamadi. Lutfen uygulamayi compile.ps1 ile yeniden derleyin.")
             return
         }
+        $rawCmd = $rawCmd -replace '(?m)^__Copper_PS_END__[ \t]*\r?$', "'@"
+        $rawCmd = $rawCmd -replace '(?m)^set "_CopperTheme=[A-Za-z]+"(?=\r?$)', ('set "_CopperTheme={0}"' -f $script:ThemeName)
         $normalizedCmd = ($rawCmd -replace "\r?\n", "`r`n").Trim() + "`r`n"
-        [System.IO.File]::WriteAllText($uetCmdPath, $normalizedCmd, [System.Text.Encoding]::ASCII)
-        Start-Process -FilePath "cmd.exe" -ArgumentList "/c `"`"$uetCmdPath`"`"" -WorkingDirectory $env:TEMP
-        Write-UiLog (Decode-U "[OK] PETRA lisans araci yeni konsol penceresinde baslatildi.")
+        [System.IO.File]::WriteAllText($copperCmdPath, $normalizedCmd, [System.Text.Encoding]::ASCII)
+        Start-Process -FilePath "cmd.exe" -ArgumentList "/c `"`"$copperCmdPath`"`"" -WorkingDirectory $env:TEMP
+        Write-UiLog (Decode-U "[OK] Copper lisans araci yeni konsol penceresinde baslatildi.")
     } catch {
-        Write-UiLog ("[HATA] PETRA lisans araci baslatilamadi: " + $_.Exception.Message)
+        Write-UiLog ("[HATA] Copper lisans araci baslatilamadi: " + $_.Exception.Message)
     }
 })
 

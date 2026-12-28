@@ -1,6 +1,6 @@
 # --- BASLANGIC ILKLENDIRMESI ---
 # CLI preset modunda arayuzu acma (gelistirme yukleyicisinde de ayni davranis).
-if ($script:PetraCliOnly) { return }
+if ($script:CopperCliOnly) { return }
 try {
     $osInfo = Get-CimInstance Win32_OperatingSystem -ErrorAction SilentlyContinue
     if ($osInfo -and $script:TxtSysInfo) {
@@ -11,9 +11,9 @@ try {
 
 # Tema kaynaklarini render'lardan ONCE hazirla: kartlar renklerini bu
 # kaynaklara baglar, boylece tema degisiminde yeniden cizim gerekmez.
-Set-PetraThemeResources
+Set-CopperThemeResources
 Initialize-CategoryPills
-Initialize-PetraHome
+Initialize-CopperHome
 Switch-Tab "Home"
 try { Start-IconPreloader } catch { $sync.IconDownloadsReady = $true }
 Render-Tweaks
@@ -22,7 +22,7 @@ Render-Bloatware
 Update-AllSelectionCounts
 Initialize-ThemePopup
 
-Write-UiLog (Decode-U "[OK] PETRA hazir. Toplam $($script:TotalAppCount) uygulama listelendi.")
+Write-UiLog (Decode-U "[OK] Copper hazir. Toplam $($script:TotalAppCount) uygulama listelendi.")
 Write-UiLog (Decode-U "[i] Uygulama logolari arka planda yukleniyor; hazir oldukca kartlara eklenecek.")
 Write-UiLog (Decode-U ("[i] Aktif tema: " + $script:Theme.Name))
 if ($script:ThemeLoadedFromSettings) {

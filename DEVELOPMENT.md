@@ -1,4 +1,4 @@
-# PETRA
+# Copper
 
 ## Derleme
 
@@ -6,20 +6,20 @@
 powershell.exe -NoProfile -STA -ExecutionPolicy Bypass -File .\compile.ps1
 ```
 
-Çıktı: `UmutEvranTools.ps1`
+Çıktı: `Copper.ps1`
 
 Derleme, `scripts\modules.psd1` içindeki sıraya göre modülleri tek dosyada birleştirir ve şunları doğrular:
 
-- `scripts\uet.pas.cmd` mevcut ve boş değil
+- `scripts\copper.aio.cmd` mevcut ve boş değil
 - Modüllerin tamamı mevcut, tekrarsız ve yükleme sırası geçerli
 - Modüllerde geçersiz `(if ...)` kalıbı yok (`$(if ...)` olmalı)
 - `config\*.json` dosyaları geçerli JSON ve gömülen here-string'leri erken kapatmıyor
 - `xaml\input.xaml` ayrıştırılabiliyor
-- `assets\logo.ico` geçerli bir ICO ise base64 olarak tek dosyaya gömülüyor (16–128 px kareler)
+- `assets\logo.ico` geçerli bir ICO ise base64 olarak tek dosyaya gömülüyor
 - Üretilen dosyada PowerShell sözdizimi hatası yok
 - Çıktı %100 ASCII ve ASCII dönüşümünde karakter kaybı yok
 
-Doğrulama başarısız olursa eski çalışan `UmutEvranTools.ps1` korunur.
+Doğrulama başarısız olursa eski çalışan `Copper.ps1` korunur.
 
 Derleyip hemen çalıştırmak için:
 
@@ -36,7 +36,7 @@ powershell.exe -NoProfile -STA -ExecutionPolicy Bypass -File .\scripts\main.ps1
 ```
 
 `scripts\main.ps1` bir geliştirme yükleyicisidir: `config\*.json`, `xaml\input.xaml`,
-`scripts\uet.pas.cmd` ve `assets\logo.ico` dosyalarını diskten okur, ardından
+`scripts\copper.aio.cmd` ve `assets\logo.ico` dosyalarını diskten okur, ardından
 `scripts\modules.psd1` sırasıyla modülleri yükler. Yayın için her zaman `compile.ps1`
 kullanılmalıdır.
 
@@ -64,7 +64,7 @@ npx wrangler deploy
 Derlemeden sonra Windows PowerShell ve Node.js 22.12+ ile çalıştırın. Testler Windows özelliklerini değiştirmez ve dış sunucuya bağlanmaz.
 
 ```powershell
-powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\tests\Test-Petra.ps1
+powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\tests\Test-Copper.ps1
 powershell.exe -NoProfile -STA -ExecutionPolicy Bypass -File .\tests\Test-Home.ps1
 node tests/worker.mjs
 ```

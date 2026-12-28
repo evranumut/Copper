@@ -1,5 +1,5 @@
 # --- SEKME 6: YEDEKLEME & CONFIG DISA/ICE AKTARIM ---
-function Export-PetraConfigToPath([string]$path) {
+function Export-CopperConfigToPath([string]$path) {
     $exportObj = @{
         Apps      = @($script:SelectedApps.Keys | Where-Object { $script:SelectedApps[$_] -eq $true })
         Tweaks    = @($script:TweakCheckboxes.Keys | Where-Object { $script:TweakCheckboxes[$_].IsChecked -eq $true })
@@ -10,7 +10,7 @@ function Export-PetraConfigToPath([string]$path) {
     return $true
 }
 
-function Import-PetraConfigFile([string]$path) {
+function Import-CopperConfigFile([string]$path) {
     try {
         $raw = Get-Content -LiteralPath $path -Raw -Encoding UTF8
         if ([string]::IsNullOrWhiteSpace($raw)) { throw "Dosya bos." }
@@ -63,10 +63,10 @@ function Import-PetraConfigFile([string]$path) {
 $script:BtnExportConfig.Add_Click({
     $dlg = New-Object Microsoft.Win32.SaveFileDialog
     $dlg.Filter = "JSON Config (*.json)|*.json"
-    $dlg.FileName = "PETRA_Config.json"
+    $dlg.FileName = "Copper_Config.json"
     if ($dlg.ShowDialog() -eq $true) {
         try {
-            [void](Export-PetraConfigToPath $dlg.FileName)
+            [void](Export-CopperConfigToPath $dlg.FileName)
             Write-UiLog ("[OK] Yapilandirma kaydedildi: " + $dlg.FileName)
         } catch {
             Write-UiLog ("[!] Yapilandirma kaydedilemedi: " + $_.Exception.Message)
@@ -78,7 +78,7 @@ $script:BtnImportConfig.Add_Click({
     $dlg = New-Object Microsoft.Win32.OpenFileDialog
     $dlg.Filter = "JSON Config (*.json)|*.json"
     if ($dlg.ShowDialog() -ne $true) { return }
-    [void](Import-PetraConfigFile $dlg.FileName)
+    [void](Import-CopperConfigFile $dlg.FileName)
 })
 
 $script:BtnExportSysReport.Add_Click({
@@ -91,7 +91,7 @@ $script:BtnExportSysReport.Add_Click({
             $cpu = Get-CimInstance Win32_Processor -ErrorAction Stop | Select-Object -First 1
             $gpu = Get-CimInstance Win32_VideoController -ErrorAction SilentlyContinue | Select-Object -ExpandProperty Name
             $rep = @(
-                "=== PETRA SISTEM RAPORU ===",
+                "=== Copper SISTEM RAPORU ===",
                 "Tarih: $(Get-Date)",
                 "Isletim Sistemi: $($os.Caption) ($($os.Version))",
                 "Islemci: $($cpu.Name)",
@@ -106,10 +106,10 @@ $script:BtnExportSysReport.Add_Click({
     }
 })
 
-if ($script:PetraHash -match '^[0-9A-F]{64}$') {
-    $script:TxtRemoteCmd.Text = '$b=(New-Object Net.WebClient).DownloadData("https://evrantool.evranumut.workers.dev"); if([BitConverter]::ToString([Security.Cryptography.SHA256]::Create().ComputeHash($b)).Replace("-","") -ne "HASH"){throw "PETRA SHA-256 hatasi"}; & ([scriptblock]::Create([Text.Encoding]::UTF8.GetString($b)))'.Replace('HASH',$script:PetraHash)
+if ($script:CopperHash -match '^[0-9A-F]{64}$') {
+    $script:TxtRemoteCmd.Text = '$b=(New-Object Net.WebClient).DownloadData("https://copper.evranumut.workers.dev"); if([BitConverter]::ToString([Security.Cryptography.SHA256]::Create().ComputeHash($b)).Replace("-","") -ne "HASH"){throw "Copper SHA-256 hatasi"}; & ([scriptblock]::Create([Text.Encoding]::UTF8.GetString($b)))'.Replace('HASH',$script:CopperHash)
 } else {
-    $script:TxtRemoteCmd.Text = 'Yayin komutu icin derlenmis PETRA surumunu acin.'
+    $script:TxtRemoteCmd.Text = 'Yayin komutu icin derlenmis Copper surumunu acin.'
     $script:BtnCopyCmd.IsEnabled = $false
 }
 
@@ -130,7 +130,7 @@ $script:BtnClearLog.Add_Click({
     $script:TxtLog.Document.Blocks.Clear()
 })
 
-function Save-PetraLogToFile([string]$path) {
+function Save-CopperLogToFile([string]$path) {
     if (-not $script:TxtLog -or [string]::IsNullOrWhiteSpace($path)) { return $false }
     try {
         $range = New-Object System.Windows.Documents.TextRange($script:TxtLog.Document.ContentStart, $script:TxtLog.Document.ContentEnd)
@@ -144,9 +144,9 @@ function Save-PetraLogToFile([string]$path) {
 $script:BtnSaveLog.Add_Click({
     $dlg = New-Object Microsoft.Win32.SaveFileDialog
     $dlg.Filter = "Metin Dosyasi (*.txt)|*.txt|Tum Dosyalar (*.*)|*.*"
-    $dlg.FileName = "PETRA_Log_" + (Get-Date -Format "yyyyMMdd_HHmmss") + ".txt"
+    $dlg.FileName = "Copper_Log_" + (Get-Date -Format "yyyyMMdd_HHmmss") + ".txt"
     if ($dlg.ShowDialog() -eq $true) {
-        if (Save-PetraLogToFile $dlg.FileName) {
+        if (Save-CopperLogToFile $dlg.FileName) {
             Write-UiLog ("[OK] Konsol kaydedildi: " + $dlg.FileName)
         } else {
             Write-UiLog ("[!] Konsol kaydedilemedi: " + $dlg.FileName)

@@ -9,7 +9,7 @@ if ([string]::IsNullOrEmpty($baseDir)) {
     $baseDir = (Get-Location).Path
 }
 
-$outputFile = Join-Path $baseDir "UmutEvranTools.ps1"
+$outputFile = Join-Path $baseDir "Copper.ps1"
 $asciiEnc   = [System.Text.Encoding]::ASCII
 $utf8NoBom  = New-Object System.Text.UTF8Encoding($false)
 
@@ -89,12 +89,12 @@ function Assert-PureAscii([string]$text, [string]$label) {
     }
 }
 
-Write-Host "[+] PETRA (Post-Install & Script Engine + AIO Lisans Motoru) derleniyor..." -ForegroundColor Cyan
+Write-Host "[+] Copper (Post-Install & Script Engine + AIO Lisans Motoru) derleniyor..." -ForegroundColor Cyan
 
 $header = @'
 & {
 # =============================================================================
-# PETRA (TEK DOSYA / UZAKTAN CALISTIRMA SURUMU)
+# Copper (TEK DOSYA / UZAKTAN CALISTIRMA SURUMU)
 # Post-Install & Script Engine v4.0
 # Mimari: 100% Pure ASCII + Decode-U + WPF XamlReader + Runspace Multithreading
 # =============================================================================
@@ -109,20 +109,20 @@ $isSta   = ([System.Threading.Thread]::CurrentThread.GetApartmentState() -eq 'ST
 # Keep this framing in sync with the first and last lines of the build.
 $source = '& {' + $MyInvocation.MyCommand.Definition + "} @args`r`n"
 $bytes = [Text.Encoding]::UTF8.GetBytes($source)
-$script:PetraHash = [BitConverter]::ToString([Security.Cryptography.SHA256]::Create().ComputeHash($bytes)).Replace('-','')
+$script:CopperHash = [BitConverter]::ToString([Security.Cryptography.SHA256]::Create().ComputeHash($bytes)).Replace('-','')
 
 if ((-not $isAdmin) -or (-not $isSta)) {
-    $tempRunner = Join-Path $env:TEMP ("PETRA-" + [guid]::NewGuid() + ".ps1")
+    $tempRunner = Join-Path $env:TEMP ("Copper-" + [guid]::NewGuid() + ".ps1")
     [IO.File]::WriteAllBytes($tempRunner, $bytes)
     # Pass only encoded data across UAC and execute the checked buffer once.
-    $launch = @{file=$tempRunner; hash=$script:PetraHash; arguments=@($args)} | ConvertTo-Json -Compress
+    $launch = @{file=$tempRunner; hash=$script:CopperHash; arguments=@($args)} | ConvertTo-Json -Compress
     $data = [Convert]::ToBase64String([Text.Encoding]::UTF8.GetBytes($launch))
     $loader = {
         $ErrorActionPreference = 'Stop'
         $info = [Text.Encoding]::UTF8.GetString([Convert]::FromBase64String('PAYLOAD')) | ConvertFrom-Json
         $buffer = [IO.File]::ReadAllBytes($info.file)
         $actual = [BitConverter]::ToString([Security.Cryptography.SHA256]::Create().ComputeHash($buffer)).Replace('-','')
-        if ($actual -ne $info.hash) { throw 'PETRA SHA-256 dogrulanamadi.' }
+        if ($actual -ne $info.hash) { throw 'Copper SHA-256 dogrulanamadi.' }
         $params = @($info.arguments)
         & ([scriptblock]::Create([Text.Encoding]::UTF8.GetString($buffer))) @params
     }
@@ -172,17 +172,20 @@ $bloatwareJson = if (Test-Path $bloatwarePath) {
 } else { "[]" }
 Assert-ValidJson $bloatwareJson "config\bloatware.json"
 
-# 5. uet.pas.cmd (Ozel AIO Lisans Araci) Okuma
-$masCmdPath = Join-Path $baseDir "scripts\uet.pas.cmd"
-if (!(Test-Path $masCmdPath)) {
-    throw "Dosya bulunamadi: $masCmdPath (scripts\uet.pas.cmd dosya adini kontrol edin)"
+# 5. copper.aio.cmd (Ozel AIO Lisans Araci) Okuma
+$aioCmdPath = Join-Path $baseDir "scripts\copper.aio.cmd"
+if (!(Test-Path $aioCmdPath)) {
+    throw "Dosya bulunamadi: $aioCmdPath (scripts\copper.aio.cmd dosya adini kontrol edin)"
 }
-$rawMas = Clean-SourceText ([System.IO.File]::ReadAllText($masCmdPath, [System.Text.Encoding]::UTF8))
+$rawMas = Clean-SourceText ([System.IO.File]::ReadAllText($aioCmdPath, [System.Text.Encoding]::UTF8))
+# Gomulen cmd icindeki satir basi '@ (PowerShell here-string kapanisi) dis here-string'i
+# erken kapatmasin diye gecici token ile tasinir; calisma aninda geri cevrilir.
+$rawMas = $rawMas -replace "(?m)^'@[ \t]*\r?$", '__Copper_PS_END__'
 $masCmdAscii = ConvertTo-AsciiUnicodeEscape $rawMas
 if ($masCmdAscii.Length -lt 100) {
-    throw "uet.pas.cmd okunamadi veya bos gorunuyor ($masCmdPath)."
+    throw "copper.aio.cmd okunamadi veya bos gorunuyor ($aioCmdPath)."
 }
-Assert-HereStringSafe $masCmdAscii "scripts\uet.pas.cmd"
+Assert-HereStringSafe $masCmdAscii "scripts\copper.aio.cmd"
 
 # 5b. Uygulama Logosu (assets\logo.ico -> base64 gomulu, tek dosya dagitimi korunur)
 $logoPath = Join-Path $baseDir "assets\logo.ico"

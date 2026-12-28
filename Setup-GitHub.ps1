@@ -1,5 +1,5 @@
 # =============================================================================
-# PETRA - SIFIRDAN GITHUB KURULUM VE BAGLANTI ARACI
+# Copper - SIFIRDAN GITHUB KURULUM VE BAGLANTI ARACI
 # =============================================================================
 $ErrorActionPreference = "Continue"
 Set-Location -Path $PSScriptRoot
@@ -12,7 +12,7 @@ function Fail([string]$message) {
 
 Clear-Host
 Write-Host "==========================================================" -ForegroundColor Cyan
-Write-Host "       PETRA - SIFIRDAN GITHUB ENTEGRASYONU      " -ForegroundColor Cyan
+Write-Host "       Copper - SIFIRDAN GITHUB ENTEGRASYONU      " -ForegroundColor Cyan
 Write-Host "==========================================================" -ForegroundColor Cyan
 
 # 1. Git yuklu mu kontrol et
@@ -31,17 +31,17 @@ if (-not (Get-Command git -ErrorAction SilentlyContinue)) {
 
 # 2. Repo Linkini Al
 Write-Host "`nGitHub'da olusturdugunuz Public repo linkini yapistirin:" -ForegroundColor White
-Write-Host "Ornek: https://github.com/kullaniciadi/UmutEvranTool.git" -ForegroundColor DarkGray
+Write-Host "Ornek: https://github.com/kullaniciadi/Copper.git" -ForegroundColor DarkGray
 $repoUrl = (Read-Host "Repo URL").Trim()
 
 if ([string]::IsNullOrWhiteSpace($repoUrl)) {
     Fail "Gecerli bir repo URL'si girmediniz."
 }
 if ($repoUrl -notmatch '^https://github\.com/[^/]+/[^/]+?(\.git)?$') {
-    Fail "Gecersiz GitHub URL'si. Ornek: https://github.com/kullaniciadi/UmutEvranTool.git"
+    Fail "Gecersiz GitHub URL'si. Ornek: https://github.com/kullaniciadi/Copper.git"
 }
 
-# 3. Once compile.ps1 calistirarak guncel UmutEvranTools.ps1 olustur
+# 3. Once compile.ps1 calistirarak guncel Copper.ps1 olustur
 Write-Host "`n[1/5] Proje dosyalari derleniyor..." -ForegroundColor Cyan
 if (!(Test-Path "$PSScriptRoot\compile.ps1")) {
     Fail "compile.ps1 bulunamadi."
@@ -98,7 +98,7 @@ Write-Host "[4/5] Dosyalar paketleniyor..." -ForegroundColor Cyan
 & "$PSScriptRoot\Stage-Release.ps1"
 if ($LASTEXITCODE -ne 0) { Fail "git add basarisiz oldu." }
 
-git commit -m "Initial commit - PETRA"
+git commit -m "Initial commit - Copper"
 if ($LASTEXITCODE -ne 0) { Fail "git commit basarisiz oldu." }
 
 # 7. GitHub'a Gonder
@@ -117,7 +117,7 @@ if ($LASTEXITCODE -ne 0) {
 }
 
 $cleanUrl = $repoUrl.Replace(".git", "")
-$rawUrl = $cleanUrl.Replace("github.com", "raw.githubusercontent.com") + "/main/UmutEvranTools.ps1"
+$rawUrl = $cleanUrl.Replace("github.com", "raw.githubusercontent.com") + "/main/Copper.ps1"
 
 Write-Host "`n==========================================================" -ForegroundColor Green
 Write-Host "   TEBRIKLER! GITHUB ENTEGRASYONU BASARIYLA TAMAMLANDI   " -ForegroundColor Green

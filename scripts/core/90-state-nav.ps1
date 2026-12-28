@@ -122,7 +122,6 @@ function Update-AllSelectionCounts {
 # --- SEKME GECIS MOTORU ---
 function Switch-Tab([string]$tabName) {
     $script:ActiveTab = $tabName
-    $script:ViewLicense.Visibility = if ($tabName -eq 'License') { 'Visible' } else { 'Collapsed' }
     $script:ViewHome.Visibility = if ($tabName -eq 'Home') { 'Visible' } else { 'Collapsed' }
     if ($tabName -eq 'Apps' -and !$script:AppsBuilt) { Render-Apps }
     $script:ViewApps.Visibility      = if ($tabName -eq "Apps")      { "Visible" } else { "Collapsed" }
@@ -133,7 +132,6 @@ function Switch-Tab([string]$tabName) {
     $script:ViewConfig.Visibility    = if ($tabName -eq "Config")    { "Visible" } else { "Collapsed" }
 
     $navMap = @{
-        "License"   = $script:BtnNavLicense
         "Home"      = $script:BtnNavHome
         "Apps"      = $script:BtnNavApps
         "Tweaks"    = $script:BtnNavTweaks

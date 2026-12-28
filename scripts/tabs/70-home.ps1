@@ -5,14 +5,14 @@ foreach ($name in ('ViewHome BtnNavHome HomeSystem StatTotal StatInstalled StatU
     Set-Variable -Scope Script -Name $name -Value $control
 }
 
-function Save-PetraOption($key,$value) {
-    $settings = Read-PetraSettings
+function Save-CopperOption($key,$value) {
+    $settings = Read-CopperSettings
     if (!$settings) { $settings = [pscustomobject]@{} }
     $settings | Add-Member -NotePropertyName $key -NotePropertyValue $value -Force
-    if (!(Save-PetraSettings $settings)) { Write-UiLog '[!] Tercih kaydedilemedi.' }
+    if (!(Save-CopperSettings $settings)) { Write-UiLog '[!] Tercih kaydedilemedi.' }
 }
 
-function Update-PetraStats {
+function Update-CopperStats {
     $script:StatTotal.Text = "$script:TotalAppCount"
     if ($sync.ScanTime) {
         $script:StatInstalled.Text = [string]$sync.InstalledApps.Count
@@ -21,11 +21,11 @@ function Update-PetraStats {
     }
 }
 
-function Confirm-PetraPlan($title,$lines) {
+function Confirm-CopperPlan($title,$lines) {
     $dialog = New-Object Windows.Window
     $dialog.Owner = $script:window
     $dialog.WindowStartupLocation = 'CenterOwner'
-    $dialog.Title = "PETRA / $title"
+    $dialog.Title = "Copper / $title"
     $dialog.Width = 470
     $dialog.Height = 440
     $dialog.Background = $script:window.Resources['CardBg']
@@ -58,7 +58,7 @@ function Confirm-PetraPlan($title,$lines) {
     return $dialog.ShowDialog()
 }
 
-function Open-PetraFilter($key) {
+function Open-CopperFilter($key) {
     if (($key -eq 'MISSING' -and !$sync.ScanTime) -or ($key -eq 'UPDATES' -and !$sync.UpdatesOK)) {
         Write-UiLog '[!] Once uygulamalari tarayin.'
         return
@@ -70,7 +70,7 @@ function Open-PetraFilter($key) {
     Apply-AppFilter
 }
 
-function Add-PetraAppMenu($card,$app,$label) {
+function Add-CopperAppMenu($card,$app,$label) {
     $menu = New-Object Windows.Controls.ContextMenu
     $fav = New-Object Windows.Controls.MenuItem
     $fav.Tag = @{Id=$app.Id; Label=$label}
@@ -87,7 +87,7 @@ function Add-PetraAppMenu($card,$app,$label) {
             $script:Favorites += $id
             $sender.Tag.Label.Text = (Decode-U '\u2605 ') + $id
         }
-        Save-PetraOption Favorites $script:Favorites
+        Save-CopperOption Favorites $script:Favorites
         if ($script:ActiveCategory -eq 'FAVORITES') { Apply-AppFilter }
     })
     [void]$menu.Items.Add($fav)
@@ -113,7 +113,7 @@ function Add-PetraAppMenu($card,$app,$label) {
     $card.ToolTip = Decode-U 'Sa\u011f t\u0131k: Favori ve paket ayr\u0131nt\u0131lar\u0131'
 }
 
-function Show-PetraReport($title,$text) {
+function Show-CopperReport($title,$text) {
     $script:ReportTitle.Text = $title
     $script:ReportBody.Text = $text
     $script:ReportBody.ScrollToHome()
@@ -122,9 +122,8 @@ function Show-PetraReport($title,$text) {
     $script:SaveUpdate.Visibility = 'Collapsed'
 }
 
-function Receive-PetraMessage($msg) {
+function Receive-CopperMessage($msg) {
     switch ($msg.Kind) {
-        'license' { Show-LicenseResult $msg }
         'row' {
             $item = $script:QueueItems[$msg.Index]
             $script:QueueRows.Items[$msg.Index] = "$($msg.Text)   /   $($item.Name)"
@@ -132,7 +131,7 @@ function Receive-PetraMessage($msg) {
             if ($msg.Failed) { $script:QueueFailed[$item.Id] = $item }
         }
         'report' {
-            Show-PetraReport $msg.Title $msg.Text
+            Show-CopperReport $msg.Title $msg.Text
             if ($msg.Files.Count) {
                 $script:PreviewFiles = $msg.Files
                 $script:CleanNow.Visibility = 'Visible'
@@ -145,28 +144,28 @@ function Receive-PetraMessage($msg) {
         'finished' {
             $script:StopQueue.IsEnabled = $false
             $script:RetryQueue.IsEnabled = $script:QueueFailed.Count -gt 0
-            Update-PetraTweakStates
+            Update-CopperTweakStates
         }
     }
 }
 
-function Initialize-PetraHome {
-    $prefs = Read-PetraSettings
+function Initialize-CopperHome {
+    $prefs = Read-CopperSettings
     $auto = $script:window.FindName('AutoCheck')
     $auto.IsChecked = $prefs.AutoCheck -eq $true
-    $auto.Add_Click({ param($sender,$e) Save-PetraOption AutoCheck ([bool]$sender.IsChecked) })
+    $auto.Add_Click({ param($sender,$e) Save-CopperOption AutoCheck ([bool]$sender.IsChecked) })
     if ($auto.IsChecked) {
         $script:window.Add_ContentRendered({
             if (!$script:ReleaseChecked -and !$sync.IsBusy) {
                 $script:ReleaseChecked = $true
-                Start-PetraReport CheckRelease 'PETRA' $null
+                Start-CopperReport CheckRelease 'Copper' $null
             }
         })
     }
     $script:Favorites = @($prefs.Favorites | Where-Object { $_ -in $sync.AllAppIds })
     if ($prefs.Accent -match '^#[0-9a-f]{6}$') {
         $script:AccentOverride = $prefs.Accent
-        Set-PetraThemeResources
+        Set-CopperThemeResources
     }
     $sync.Available = @{}
     $script:QueueFailed = @{}
@@ -175,10 +174,10 @@ function Initialize-PetraHome {
     $script:CleanNow.Visibility = 'Collapsed'
     $script:SaveUpdate.Visibility = 'Collapsed'
     $script:HomeSystem.Text = $script:TxtSysInfo.Text + '   /   ' + $env:COMPUTERNAME
-    Update-PetraStats
-    Update-PetraTweakStates
+    Update-CopperStats
+    Update-CopperTweakStates
     [void]$script:QueueRows.Items.Add((Decode-U 'Hen\u00fcz i\u015flem yok.'))
-    $script:HistoryPath = Join-Path (Get-PetraSettingsDir) 'activity.log'
+    $script:HistoryPath = Join-Path (Get-CopperSettingsDir) 'activity.log'
     $script:NoticeTimer = New-Object Windows.Threading.DispatcherTimer
     $script:NoticeTimer.Interval = [timespan]::FromSeconds(6)
     $script:NoticeTimer.Add_Tick({ $script:Notice.Visibility = 'Collapsed'; $script:NoticeTimer.Stop() })
@@ -186,8 +185,8 @@ function Initialize-PetraHome {
 
 $script:BtnNavHome.Add_Click({ Switch-Tab Home })
 $script:ShowQueue.Add_Click({ Switch-Tab Home; $script:QueueRows.BringIntoView() })
-$script:OpenCatalog.Add_Click({ Open-PetraFilter ALL })
-$script:OpenUpdates.Add_Click({ Open-PetraFilter UPDATES })
+$script:OpenCatalog.Add_Click({ Open-CopperFilter ALL })
+$script:OpenUpdates.Add_Click({ Open-CopperFilter UPDATES })
 $script:HomeScan.Add_Click({ Start-BackgroundTask 'Uygulama taramasi' @{} { Refresh-InstalledAppsBg } })
 $script:StopQueue.ToolTip = 'Devam eden paketi tamamlar, bekleyenleri iptal eder.'
 $script:Network.ToolTip = 'Cloudflare sunucusundan 5 MB indirir ve 1.1.1.1 gecikmesini olcer.'
@@ -201,22 +200,22 @@ $script:Startup.Add_Click({ Start-Process 'ms-settings:startupapps' })
 $script:OpenDns.Add_Click({ Switch-Tab Features })
 $script:History.Add_Click({
     $lines = if (Test-Path -LiteralPath $script:HistoryPath) { Get-Content -LiteralPath $script:HistoryPath -Tail 200 -Encoding UTF8 } else { 'Kayit yok.' }
-    Show-PetraReport 'Son 200 islem' ($lines -join "`r`n")
+    Show-CopperReport 'Son 200 islem' ($lines -join "`r`n")
 })
 foreach ($id in 'AccentDefault','AccentMint','AccentBlue','AccentLilac') {
     $script:window.FindName($id).Add_Click({
         param($sender,$e)
         $script:AccentOverride = @{AccentMint='#5EEAD4'; AccentBlue='#93C5FD'; AccentLilac='#C4B5FD'}[$sender.Name]
-        Save-PetraOption Accent $script:AccentOverride
-        Set-PetraThemeResources
+        Save-CopperOption Accent $script:AccentOverride
+        Set-CopperThemeResources
     })
 }
 $script:SaveSet.Add_Click({
     $ids = @((Get-SelectedAppList).Id)
     if (!$ids[0]) { Write-UiLog '[!] Once uygulama secin.'; return }
     $dlg = New-Object Microsoft.Win32.SaveFileDialog
-    $dlg.Filter = 'PETRA |*.json'
-    $dlg.FileName = 'PETRA-apps.json'
+    $dlg.Filter = 'Copper |*.json'
+    $dlg.FileName = 'Copper-apps.json'
     if ($dlg.ShowDialog()) {
         try { [IO.File]::WriteAllText($dlg.FileName,(@{Apps=$ids} | ConvertTo-Json)); Write-UiLog '[OK] Liste kaydedildi.' }
         catch { Write-UiLog "[!] $_" }
@@ -224,7 +223,7 @@ $script:SaveSet.Add_Click({
 })
 $script:LoadSet.Add_Click({
     $dlg = New-Object Microsoft.Win32.OpenFileDialog
-    $dlg.Filter = 'PETRA |*.json'
+    $dlg.Filter = 'Copper |*.json'
     if (!$dlg.ShowDialog()) { return }
     try {
         $ids = @(([IO.File]::ReadAllText($dlg.FileName) | ConvertFrom-Json -ErrorAction Stop).Apps)
@@ -234,14 +233,14 @@ $script:LoadSet.Add_Click({
             $script:SelectedApps[$id] = $true
             if ($script:AllAppCheckboxes.ContainsKey($id)) { $script:AllAppCheckboxes[$id].IsChecked = $true }
         }
-        Open-PetraFilter SELECTED
+        Open-CopperFilter SELECTED
         Write-UiLog "[OK] $($valid.Count) uygulama listeye eklendi."
     } catch { Write-UiLog "[!] $_" }
 })
 $script:SaveReport.Add_Click({
     $dlg = New-Object Microsoft.Win32.SaveFileDialog
     $dlg.Filter = 'Metin |*.txt'
-    $dlg.FileName = 'PETRA.txt'
+    $dlg.FileName = 'Copper.txt'
     if ($dlg.ShowDialog()) {
         try { [IO.File]::WriteAllText($dlg.FileName,$script:ReportBody.Text) }
         catch { Write-UiLog "[!] $_" }
@@ -249,12 +248,12 @@ $script:SaveReport.Add_Click({
 })
 
 # Reports run off the dispatcher. Files are never opened or executed automatically.
-function Start-PetraReport($kind,$title,$data) {
-    Start-BackgroundTask $title @{Kind=$kind; Data=$data; Current=$script:PetraHash} {
+function Start-CopperReport($kind,$title,$data) {
+    Start-BackgroundTask $title @{Kind=$kind; Data=$data; Current=$script:CopperHash} {
         param($p)
         $ErrorActionPreference = 'Stop'
         $result = @{Kind='report';Title=$TaskName}
-        $base = 'https://raw.githubusercontent.com/evranumut/UmutEvranTool/main/'
+        $base = 'https://raw.githubusercontent.com/evranumut/Copper/main/'
         try {
             $lines = switch ($p.Kind) {
                 'Hardware' {
@@ -345,7 +344,7 @@ function Start-PetraReport($kind,$title,$data) {
                 'CheckRelease' {
                     $manifest = Invoke-RestMethod ($base+'release.json') -TimeoutSec 15
                     if ($manifest.sha256 -notmatch '^[0-9A-F]{64}$') { throw 'Gecersiz yayin kaydi.' }
-                    if ($p.Current -eq $manifest.sha256) { 'PETRA yayindaki surumle ayni.' }
+                    if ($p.Current -eq $manifest.sha256) { 'Copper yayindaki surumle ayni.' }
                     else {
                         $result.Hash = $manifest.sha256
                         'Yayindaki dosya farkli. Daha eski bir surum de olabilir. Kaydetme otomatik calistirmaz.'
@@ -354,7 +353,7 @@ function Start-PetraReport($kind,$title,$data) {
                     "Yerel SHA-256: $($p.Current)"
                 }
                 'SaveUpdate' {
-                    $payload = (Invoke-WebRequest ($base+'UmutEvranTools.ps1') -UseBasicParsing -TimeoutSec 25).RawContentStream.ToArray()
+                    $payload = (Invoke-WebRequest ($base+'Copper.ps1') -UseBasicParsing -TimeoutSec 25).RawContentStream.ToArray()
                     $actual = [BitConverter]::ToString([Security.Cryptography.SHA256]::Create().ComputeHash($payload)).Replace('-','')
                     if ($actual -ne $p.Data.Hash) { throw 'SHA-256 uyusmuyor. Kaydedilmedi.' }
                     $stream = [IO.File]::Open($p.Data.Path,'CreateNew','Write','None')
@@ -374,21 +373,21 @@ function Start-PetraReport($kind,$title,$data) {
 foreach ($name in 'Hardware','Storage','Battery','Errors','Cleanup','Network','DnsBench','CheckRelease') {
     $script:window.FindName($name).Add_Click({
         param($sender,$e)
-        Start-PetraReport $sender.Name $sender.Content $null
+        Start-CopperReport $sender.Name $sender.Content $null
     })
 }
 $script:CleanNow.Add_Click({
-    if ($script:PreviewFiles.Count -and (Confirm-PetraPlan 'Kalici olarak silinecek dosyalar' $script:PreviewFiles.FullName)) {
-        Start-PetraReport CleanNow 'Gecici dosya temizligi' $script:PreviewFiles
+    if ($script:PreviewFiles.Count -and (Confirm-CopperPlan 'Kalici olarak silinecek dosyalar' $script:PreviewFiles.FullName)) {
+        Start-CopperReport CleanNow 'Gecici dosya temizligi' $script:PreviewFiles
     }
 })
 $script:SaveUpdate.Add_Click({
     $dlg = New-Object Microsoft.Win32.SaveFileDialog
     $dlg.Filter = 'PowerShell |*.ps1'
-    $dlg.FileName = "PETRA-$($script:ReleaseHash.Substring(0,8)).ps1"
+    $dlg.FileName = "Copper-$($script:ReleaseHash.Substring(0,8)).ps1"
     if ($dlg.ShowDialog()) {
         if (Test-Path -LiteralPath $dlg.FileName) { Write-UiLog '[!] Yeni bir dosya adi secin.'; return }
-        Start-PetraReport SaveUpdate 'PETRA' @{Path=$dlg.FileName;Hash=$script:ReleaseHash}
+        Start-CopperReport SaveUpdate 'Copper' @{Path=$dlg.FileName;Hash=$script:ReleaseHash}
     }
 })
 
@@ -410,7 +409,7 @@ $script:TrackedTweaks = @{
     Tweak_StorageSense = @('HKCU:\Software\Microsoft\Windows\CurrentVersion\StorageSense\Parameters\StoragePolicy','01',0)
     Tweak_DisableNotifications = @('HKCU:\Software\Policies\Microsoft\Windows\Explorer','DisableNotificationCenter',1)
 }
-function Update-PetraTweakStates {
+function Update-CopperTweakStates {
     try { $build = [int](Get-ItemProperty 'HKLM:\SOFTWARE\Microsoft\Windows NT\CurrentVersion' -ErrorAction SilentlyContinue).CurrentBuildNumber } catch { $build = 0 }
     foreach ($id in $script:TweakCheckboxes.Keys) {
         $box = $script:TweakCheckboxes[$id]

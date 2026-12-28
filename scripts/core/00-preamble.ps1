@@ -1,5 +1,5 @@
 # =============================================================================
-# PETRA - POST-INSTALL & SCRIPT ENGINE (100% PURE ASCII)
+# Copper - POST-INSTALL & SCRIPT ENGINE (100% PURE ASCII)
 # =============================================================================
 
 [Net.ServicePointManager]::SecurityProtocol = [Net.SecurityProtocolType]::Tls12

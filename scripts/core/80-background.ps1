@@ -183,7 +183,7 @@ function Start-BackgroundTask([string]$TaskName, [hashtable]$Params, [scriptbloc
         }
     })
     try {
-        $script:PetraJob = @{ Shell=$ps; Space=$rs; Handle=$ps.BeginInvoke() }
+        $script:CopperJob = @{ Shell=$ps; Space=$rs; Handle=$ps.BeginInvoke() }
     } catch {
         $sync.IsBusy = $false
         Write-UiLog ("[HATA] Arka plan gorevi baslatilamadi: " + $_.Exception.Message)
@@ -194,18 +194,18 @@ function Start-BackgroundTask([string]$TaskName, [hashtable]$Params, [scriptbloc
 }
 
 # Complete on the dispatcher after the final queued row has been rendered.
-function Complete-PetraJob {
-    $job = $script:PetraJob
+function Complete-CopperJob {
+    $job = $script:CopperJob
     if (!$job -or !$job.Handle.IsCompleted -or $sync.UiQueue.Count) { return }
     try {
         $null = $job.Shell.EndInvoke($job.Handle)
     } catch {
         Write-UiLog "[HATA] $($_.Exception.Message)"
     } finally {
-        $script:PetraJob = $null
+        $script:CopperJob = $null
         $sync.IsBusy = $false
         $job.Shell.Dispose()
         $job.Space.Dispose()
-        Receive-PetraMessage @{Kind='finished'}
+        Receive-CopperMessage @{Kind='finished'}
     }
 }

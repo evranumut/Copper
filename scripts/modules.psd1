@@ -1,12 +1,12 @@
-# PETRA - modul yukleme sirasi (compile.ps1 ve scripts/main.ps1 kullanir)
+# Copper - modul yukleme sirasi (compile.ps1 ve scripts/main.ps1 kullanir)
 @{
     Order = @(
         'core/00-preamble.ps1'
         'core/10-icon-cache.ps1'
-        'core/20-banner.ps1'
         'core/30-winget-map.ps1'
-        'core/40-cli-preset.ps1'
         'core/50-theme.ps1'
+        'core/20-banner.ps1'
+        'core/40-cli-preset.ps1'
         'core/60-window-logo.ps1'
         'core/70-bindings.ps1'
         'core/80-background.ps1'
@@ -19,7 +19,6 @@
         'tabs/50-tools.ps1'
         'tabs/60-config.ps1'
         'tabs/70-home.ps1'
-        'tabs/75-license.ps1'
         'core/95-startup.ps1'
     )
 }
