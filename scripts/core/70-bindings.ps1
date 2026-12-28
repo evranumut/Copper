@@ -1,4 +1,5 @@
 # --- Kontrolleri Bagla ---
+$script:ViewHardware  = $script:window.FindName("ViewHardware")
 $script:ViewApps      = $script:window.FindName("ViewApps")
 $script:ViewTweaks    = $script:window.FindName("ViewTweaks")
 $script:ViewFeatures  = $script:window.FindName("ViewFeatures")
@@ -6,6 +7,7 @@ $script:ViewBloatware = $script:window.FindName("ViewBloatware")
 $script:ViewTools     = $script:window.FindName("ViewTools")
 $script:ViewConfig    = $script:window.FindName("ViewConfig")
 
+$script:BtnNavHardware  = $script:window.FindName("BtnNavHardware")
 $script:BtnNavApps      = $script:window.FindName("BtnNavApps")
 $script:BtnNavTweaks    = $script:window.FindName("BtnNavTweaks")
 $script:BtnNavFeatures  = $script:window.FindName("BtnNavFeatures")

@@ -15,6 +15,22 @@ function Click-Control($widget) {
     $widget.RaiseEvent([Windows.RoutedEventArgs]::new([Windows.Controls.Button]::ClickEvent))
 }
 if ($script:window.FindName('BtnNavLicense') -or $script:window.FindName('ViewLicense')) { throw 'Removed license page is still present' }
+if (!$script:ViewHardware -or !$script:BtnNavHardware -or !$script:HardwareGrid) { throw 'Hardware view missing' }
+$sampleHardware = @{
+    Time = '28.12.2026 12:00'
+    Sections = @(
+        @{ Title = 'CPU'; Rows = @(@{ Label = 'Name'; Value = 'Test CPU' }, @{ Label = 'Cores'; Value = '8 / 16' }) }
+        @{ Title = 'Memory'; Rows = @(@{ Label = 'Total'; Value = '16.0 GB' }) }
+    )
+}
+Receive-CopperMessage @{ Kind = 'hardware'; Data = $sampleHardware }
+if ($script:HardwareGrid.Children.Count -ne 2) { throw "Hardware cards: $($script:HardwareGrid.Children.Count)" }
+$hardwareReport = Get-HardwareReportText
+if ($hardwareReport -notmatch 'Test CPU' -or $hardwareReport -notmatch '\[Memory\]') { throw 'Hardware report failed' }
+$sync.IsBusy = $true
+Click-Control $script:BtnNavHardware
+$sync.IsBusy = $false
+if ($script:ActiveTab -ne 'Hardware' -or $script:ViewHardware.Visibility -ne 'Visible') { throw 'Hardware tab failed' }
 $watch = [Diagnostics.Stopwatch]::StartNew()
 Click-Control $script:OpenCatalog
 $script:MainStackPanel.Measure([Windows.Size]::new(640,420))

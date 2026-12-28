@@ -25,6 +25,7 @@ Windows 10/11 için PowerShell + WPF tabanlı, tek dosyaya derlenen sistem yöne
 - Sistem ayarları profilleri arasında geçiş yaparken elle yapılan seçimler korunur
 - Tweak'leri geri alma (undo), sistem onarımı ve yapılandırma dışa/içe aktarma
 - Konsol kayıtlarını metin dosyasına aktarma ("Konsolu Kaydet")
+- CPU-Z tarzı **Donanım (CPU-Z)** sayfası: işlemci, anakart, bellek, ekran kartı, depolama ve işletim sistemi bilgileri; tek tuşla panoya rapor kopyalama
 - Tek dosya çıktısı `Copper.ps1` ve SHA-256 kaydı `release.json`
 
 ## Komut satırı paketleri

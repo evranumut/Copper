@@ -123,6 +123,7 @@ function Update-AllSelectionCounts {
 function Switch-Tab([string]$tabName) {
     $script:ActiveTab = $tabName
     $script:ViewHome.Visibility = if ($tabName -eq 'Home') { 'Visible' } else { 'Collapsed' }
+    $script:ViewHardware.Visibility  = if ($tabName -eq "Hardware")  { "Visible" } else { "Collapsed" }
     if ($tabName -eq 'Apps' -and !$script:AppsBuilt) { Render-Apps }
     $script:ViewApps.Visibility      = if ($tabName -eq "Apps")      { "Visible" } else { "Collapsed" }
     $script:ViewTweaks.Visibility    = if ($tabName -eq "Tweaks")    { "Visible" } else { "Collapsed" }
@@ -133,6 +134,7 @@ function Switch-Tab([string]$tabName) {
 
     $navMap = @{
         "Home"      = $script:BtnNavHome
+        "Hardware"  = $script:BtnNavHardware
         "Apps"      = $script:BtnNavApps
         "Tweaks"    = $script:BtnNavTweaks
         "Features"  = $script:BtnNavFeatures
@@ -176,6 +178,10 @@ function Set-LogPanelState([bool]$expanded) {
 if ($script:BtnToggleLog) { $script:BtnToggleLog.Add_Click({ Set-LogPanelState $false }) }
 if ($script:BtnExpandLog) { $script:BtnExpandLog.Add_Click({ Set-LogPanelState $true }) }
 
+$script:BtnNavHardware.Add_Click({
+    Switch-Tab "Hardware"
+    if (!$script:HardwareLoaded) { Start-HardwareScan }
+})
 $script:BtnNavApps.Add_Click({ Switch-Tab "Apps" })
 $script:BtnNavTweaks.Add_Click({ Switch-Tab "Tweaks" })
 $script:BtnNavFeatures.Add_Click({ Switch-Tab "Features" })

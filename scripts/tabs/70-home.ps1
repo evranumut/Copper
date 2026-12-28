@@ -130,6 +130,11 @@ function Receive-CopperMessage($msg) {
             $script:QueueRows.ScrollIntoView($script:QueueRows.Items[$msg.Index])
             if ($msg.Failed) { $script:QueueFailed[$item.Id] = $item }
         }
+        'hardware' {
+            $script:HardwareData = $msg.Data
+            $script:HardwareLoaded = $true
+            Render-Hardware $msg.Data
+        }
         'report' {
             Show-CopperReport $msg.Title $msg.Text
             if ($msg.Files.Count) {
